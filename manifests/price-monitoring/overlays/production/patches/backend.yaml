@@ -17,10 +17,10 @@ spec:
           command: ["./bin/rails", "server", "-b", "0.0.0.0", "-p", "3000", "-e", "production"]
           resources:
             requests:
-              cpu: "500m"
+              cpu: "1"
               memory: "2Gi"
             limits:
-              cpu: "700m"
+              cpu: "2"
               memory: "2Gi"
           env:
             - name: ALLOWED_ORIGINS
@@ -29,3 +29,6 @@ spec:
               value: "price-monitoring"
             - name: DD_ENV
               value: "production"
+            # Puma の worker 数。未指定だと置かれたノードの物理コア数だけ立ち上がる（config/puma.rb）
+            - name: WEB_CONCURRENCY
+              value: "2"
