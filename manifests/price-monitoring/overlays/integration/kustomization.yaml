@@ -35,7 +35,6 @@ patches:
   - path: patches/backend-batch-1.yaml
   - path: patches/backend-batch-2.yaml
   - path: patches/backend-batch-3.yaml
-  - path: patches/backend-batch-4.yaml
   - path: patches/frontend.yaml
   - path: patches/web-ingress.yaml
   - path: patches/auth-provider.yaml

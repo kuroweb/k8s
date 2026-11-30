@@ -10,7 +10,6 @@ resources:
   - backend-batch-1.yaml
   - backend-batch-2.yaml
   - backend-batch-3.yaml
-  - backend-batch-4.yaml
   - frontend.yaml
   - web-ingress.yaml
   - auth-provider.yaml
