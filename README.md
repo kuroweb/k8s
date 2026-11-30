@@ -44,7 +44,6 @@ graph
 | -- | -- | -- |
 | 10.15.100.200 | price-monitoring-production | backend-camoufox-service |
 | 10.15.100.201 | longhorn-system | Longhorn UI（longhorn-frontend） |
-| 10.15.100.203 | price-monitoring-integration | backend-batch-4-service |
 | 10.15.100.205 | price-monitoring-integration | backend-batch-1-service |
 | 10.15.100.206 | price-monitoring-integration | backend-batch-2-service |
 | 10.15.100.207 | portainer | Portainer |
@@ -58,7 +57,6 @@ graph
 | 10.15.100.216 | price-monitoring-production | backend-batch-3-service |
 | 10.15.100.217 | price-monitoring-production | frontend-service |
 | 10.15.100.220 | ingress-nginx | Ingress Controller（本番・integration 共通） |
-| 10.15.100.221 | price-monitoring-production | backend-batch-4-service |
 | 10.15.100.222 | price-monitoring-integration | backend-db-service |
 | 10.15.100.223 | price-monitoring-integration | backend-redis-service |
 | 10.15.100.225 | price-monitoring-integration | backend-playwright-service |
