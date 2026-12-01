@@ -1,4 +1,4 @@
-# backend-playwright / backend-camoufox を定期的に再起動する（旧: master-1 の crontab）
+# backend-playwright を定期的に再起動する（旧: master-1 の crontab）
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -12,7 +12,7 @@ metadata:
 rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    resourceNames: ["backend-playwright-deployment", "backend-camoufox-deployment"]
+    resourceNames: ["backend-playwright-deployment"]
     verbs: ["get", "patch"]
 
 ---
@@ -53,7 +53,6 @@ spec:
                 - rollout
                 - restart
                 - deployment/backend-playwright-deployment
-                - deployment/backend-camoufox-deployment
               resources:
                 limits:
                   cpu: "100m"
