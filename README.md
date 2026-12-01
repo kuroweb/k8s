@@ -42,7 +42,6 @@ graph
 
 | IP | Namespace | Service / 用途 |
 | -- | -- | -- |
-| 10.15.100.200 | price-monitoring-production | backend-camoufox-service |
 | 10.15.100.201 | longhorn-system | Longhorn UI（longhorn-frontend） |
 | 10.15.100.205 | price-monitoring-integration | backend-batch-1-service |
 | 10.15.100.206 | price-monitoring-integration | backend-batch-2-service |
@@ -60,7 +59,6 @@ graph
 | 10.15.100.222 | price-monitoring-integration | backend-db-service |
 | 10.15.100.223 | price-monitoring-integration | backend-redis-service |
 | 10.15.100.225 | price-monitoring-integration | backend-playwright-service |
-| 10.15.100.226 | price-monitoring-integration | backend-camoufox-service |
 | 10.15.100.227 | price-monitoring-integration | frontend-service |
 | 10.15.100.228 | price-monitoring-integration | backend-service |
 | 10.15.100.230 | auth-provider-production | backend-service |
