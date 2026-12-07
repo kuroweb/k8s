@@ -21,7 +21,7 @@ images:
 
   - name: docker-registry.kuroweb.net/auth-provider-backend:placeholder
     newName: docker-registry.kuroweb.net/auth-provider-backend-production
-    newTag: 666a96744d250654eede74bd1c4917a687de06c3
+    newTag: 4ac3cda46954809e4964b1504b6cf2dbaf178e43
 
 patches:
   - path: patches/backend.yaml
