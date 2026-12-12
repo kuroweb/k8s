@@ -27,6 +27,64 @@ spec:
             limits:
               cpu: "2"
               memory: 2Gi
+          # 停電で中身が \0 になった parts.json があると、VictoriaLogs は起動時に FATAL で落ち続ける。
+          # 読めない parts.json がある datadb / indexdb だけ、壊れたパートを消して parts.json を作り直す。
+          initContainers:
+            - name: repair-parts
+              image: python:3.15.2-alpine3.24
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: server-volume
+                  mountPath: /storage
+              command:
+                - python3
+                - -u
+                - -c
+                - |
+                  import glob, json, os, shutil
+
+                  def readable(path):
+                      try:
+                          with open(path) as f:
+                              json.load(f)
+                          return True
+                      except Exception:
+                          return False
+
+                  # 正常なパートにも全部 \0 のファイル（column_idxs.bin など）はある。
+                  # index.bin と metaindex.bin は必ず zstd 圧縮で書かれるので、先頭の zstd マジックで壊れたかを見る。
+                  def intact(part):
+                      for name in ("index.bin", "metaindex.bin"):
+                          try:
+                              with open(os.path.join(part, name), "rb") as f:
+                                  if f.read(4) != b"\x28\xb5\x2f\xfd":
+                                      return False
+                          except OSError:
+                              return False
+                      return readable(os.path.join(part, "metadata.json"))
+
+                  for db in sorted(glob.glob("/storage/partitions/*/datadb") + glob.glob("/storage/partitions/*/indexdb")):
+                      parts_json = os.path.join(db, "parts.json")
+                      if readable(parts_json):
+                          continue
+                      parts = []
+                      for name in sorted(os.listdir(db)):
+                          part = os.path.join(db, name)
+                          if not os.path.isdir(part):
+                              continue
+                          if intact(part):
+                              parts.append(name)
+                          else:
+                              print(f"removed broken part {part}")
+                              shutil.rmtree(part)
+                      with open(parts_json, "w") as f:
+                          json.dump(parts, f)
+                      print(f"rebuilt {parts_json} with {len(parts)} parts: {parts}")
           service:
             type: ClusterIP
           ingress:
