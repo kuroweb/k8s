@@ -37,3 +37,32 @@ patches:
   - path: patches/auth-provider-db.yaml
   - path: patches/auth-provider-redis.yaml
   - path: patches/auth-provider-migrate.yaml
+
+# integration は休止中のため全 Deployment を 0 にしている。このブロックを消せば復活する
+replicas:
+  - name: auth-provider-db-deployment
+    count: 0
+  - name: auth-provider-redis-deployment
+    count: 0
+  - name: auth-provider-deployment
+    count: 0
+  - name: auth-provider-migrate-deployment
+    count: 0
+  - name: backend-batch-1-deployment
+    count: 0
+  - name: backend-batch-2-deployment
+    count: 0
+  - name: backend-batch-3-deployment
+    count: 0
+  - name: backend-db-deployment
+    count: 0
+  - name: backend-migrate-deployment
+    count: 0
+  - name: backend-redis-deployment
+    count: 0
+  - name: backend-deployment
+    count: 0
+  - name: frontend-deployment
+    count: 0
+  - name: backend-playwright-deployment
+    count: 0
