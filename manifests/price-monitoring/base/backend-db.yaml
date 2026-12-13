@@ -7,6 +7,9 @@ spec:
     app: price-monitoring
     server: backend-db
   type: LoadBalancer
+  # DBeaver などで自宅 LAN から直接つなぐ用。クラスタ内のアプリは Service 名（ClusterIP）でつなぐので影響しない
+  loadBalancerSourceRanges:
+    - 192.168.0.0/24
   ports:
     - name: http
       protocol: TCP
@@ -22,6 +25,9 @@ metadata:
     app: price-monitoring
 spec:
   replicas: 1
+  # RWO の PVC を使うので、旧 Pod を止めてから新 Pod を起動する
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: price-monitoring
@@ -48,8 +54,25 @@ spec:
           env:
             - name: MYSQL_ROOT_HOST
               value: "%"
-            - name: MYSQL_ALLOW_EMPTY_PASSWORD
-              value: "yes"
+            # MYSQL_ROOT_PASSWORD 以降は新しいボリュームの初回起動時だけ効く（既存の DB には SQL で反映する）。
+            # MYSQL_USER には MYSQL_DATABASE への ALL が付く
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-db-secret
+                  key: MYSQL_ROOT_PASSWORD
+            - name: MYSQL_DATABASE
+              value: PLACEHOLDER_MYSQL_DATABASE
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: DB_USER_NAME
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: DB_PASSWORD
       volumes:
         - name: backend-db-storage
           persistentVolumeClaim:
