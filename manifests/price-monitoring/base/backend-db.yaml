@@ -22,6 +22,8 @@ metadata:
     app: price-monitoring
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: price-monitoring
@@ -48,8 +50,23 @@ spec:
           env:
             - name: MYSQL_ROOT_HOST
               value: "%"
-            - name: MYSQL_ALLOW_EMPTY_PASSWORD
-              value: "yes"
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-db-secret
+                  key: MYSQL_ROOT_PASSWORD
+            - name: MYSQL_DATABASE
+              value: PLACEHOLDER_MYSQL_DATABASE
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: DB_USER_NAME
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: DB_PASSWORD
       volumes:
         - name: backend-db-storage
           persistentVolumeClaim:

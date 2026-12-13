@@ -35,9 +35,15 @@ spec:
             - name: DB_DATABASE_NAME
               value: rails
             - name: DB_USER_NAME
-              value: root
+              valueFrom:
+                secretKeyRef:
+                  name: auth-provider-secret
+                  key: DB_USER_NAME
             - name: DB_PASSWORD
-              value: ""
+              valueFrom:
+                secretKeyRef:
+                  name: auth-provider-secret
+                  key: DB_PASSWORD
             - name: ALLOWED_ORIGINS
               value: "10.15.100.230,auth-provider.kuroweb.net,www.auth-provider.kuroweb.net,auth-provider-service"
             - name: DOMAIN_NAME
