@@ -6,7 +6,7 @@ spec:
   selector:
     app: price-monitoring
     server: backend-redis
-  type: ClusterIP
+  type: LoadBalancer
   ports:
     - name: http
       protocol: TCP

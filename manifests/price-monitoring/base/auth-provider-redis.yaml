@@ -6,7 +6,7 @@ spec:
   selector:
     app: auth-provider
     server: auth-provider-redis
-  type: ClusterIP
+  type: LoadBalancer
   ports:
     - name: redis
       protocol: TCP
