@@ -60,9 +60,15 @@ spec:
             - name: DB_DATABASE_NAME
               value: rails
             - name: DB_USER_NAME
-              value: root
+              valueFrom:
+                secretKeyRef:
+                  name: auth-provider-secret
+                  key: DB_USER_NAME
             - name: DB_PASSWORD
-              value: ""
+              valueFrom:
+                secretKeyRef:
+                  name: auth-provider-secret
+                  key: DB_PASSWORD
             - name: REDIS_URL
               value: "redis://auth-provider-redis-service:6379"
             - name: ALLOWED_ORIGINS
