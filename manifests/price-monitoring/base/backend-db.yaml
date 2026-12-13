@@ -7,9 +7,6 @@ spec:
     app: price-monitoring
     server: backend-db
   type: LoadBalancer
-  # DBeaver などで自宅 LAN から直接つなぐ用。クラスタ内のアプリは Service 名（ClusterIP）でつなぐので影響しない
-  loadBalancerSourceRanges:
-    - 192.168.0.0/24
   ports:
     - name: http
       protocol: TCP
