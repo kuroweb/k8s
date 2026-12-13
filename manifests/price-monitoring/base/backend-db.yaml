@@ -22,7 +22,6 @@ metadata:
     app: price-monitoring
 spec:
   replicas: 1
-  # RWO の PVC を使うので、旧 Pod を止めてから新 Pod を起動する
   strategy:
     type: Recreate
   selector:
@@ -51,8 +50,6 @@ spec:
           env:
             - name: MYSQL_ROOT_HOST
               value: "%"
-            # MYSQL_ROOT_PASSWORD 以降は新しいボリュームの初回起動時だけ効く（既存の DB には SQL で反映する）。
-            # MYSQL_USER には MYSQL_DATABASE への ALL が付く
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
