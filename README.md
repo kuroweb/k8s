@@ -12,6 +12,7 @@
 
 - クラスタの構築とアプリケーションの導入手順は [infra リポジトリ](https://github.com/kuroweb/infra/blob/master/docs/setup/index.md) を参照
 - productionのログ収集・検索とAI接続は [ログ基盤の運用手順](docs/logging.md) を参照
+- AIにproductionのkubectlを使わせる手順は [AI用kubectlの運用手順](docs/ai-kubectl.md) を参照
 
 ## Nodes
 

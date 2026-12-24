@@ -5,6 +5,7 @@ resources:
   - ../../base
   - namespace.yaml
   - backend-browser-restart.yaml
+  - ai-kubectl.yaml
 
 namespace: price-monitoring-production
 
