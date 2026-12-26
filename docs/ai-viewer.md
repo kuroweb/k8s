@@ -18,7 +18,7 @@
 
 変更の操作、Secret、ほかのnamespaceは、ServiceAccountの権限で拒否する。
 
-接続はHTTPS Ingress（内部ネットワークのみ・認証なし）。
+接続はHTTPS Ingress（内部ネットワークのみ・認証なし）。認証がないため、内部ネットワーク上の端末からは誰でも上の範囲を読める。
 
 ## 導入
 
