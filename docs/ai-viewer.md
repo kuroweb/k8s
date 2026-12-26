@@ -18,43 +18,23 @@
 
 変更の操作、Secret、ほかのnamespaceは、ServiceAccountの権限で拒否する。
 
+接続はHTTPS Ingress（内部ネットワークのみ・認証なし）。
+
 ## 導入
 
-1. Macでパスワードを決め、Secretに入れる値を表示する
-
-   ```sh
-   password=$(openssl rand -hex 32)
-   printf 'ai-viewer:%s\n' "$(printf %s "$password" | openssl passwd -apr1 -stdin)"
-   ```
-
-2. master-1でnamespaceを作る
+1. master-1でApplicationを作る
 
    ```sh
    cd ~/environment/k8s
    git pull
-   kubectl apply -f manifests/ai-viewer/namespace.yaml
-   ```
-
-3. k8s-secretに次のSecretを置き、`ai-viewer` に反映する。Secretが無い間は、すべてのリクエストが503になる
-
-   | Secret | キー | 内容 |
-   | --- | --- | --- |
-   | `ai-viewer-basic-auth` | `auth` | 1で表示した行 |
-
-4. master-1でApplicationを作る
-
-   ```sh
    kubectl apply -f manifests/applications/ai-viewer.yaml
    ```
 
-5. 1と同じシェルで、Claude Codeに登録する
+2. MacでClaude Codeに登録する
 
    ```sh
-   claude mcp add --scope user --transport http ai-viewer https://ai-viewer.kuroweb.net/mcp \
-     --header "Authorization: Basic $(printf %s "ai-viewer:$password" | base64 | tr -d '\n')"
+   claude mcp add --scope user --transport http ai-viewer https://ai-viewer.kuroweb.net/mcp
    ```
-
-パスワードを変えるときは、1、3、5をやり直す。登録済みの設定は、先に `claude mcp remove --scope user ai-viewer` で消す。
 
 ## 動作確認
 
@@ -65,10 +45,9 @@
    kubectl get pods,certificate -n ai-viewer
    ```
 
-2. Macで、認証なしのリクエストが401になり、`ai-viewer` が `Connected` になる
+2. Macで、`ai-viewer` が `Connected` になる
 
    ```sh
-   curl -s -o /dev/null -w '%{http_code}\n' -X POST https://ai-viewer.kuroweb.net/mcp
    claude mcp list
    ```
 

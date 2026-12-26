@@ -5,9 +5,6 @@ metadata:
   namespace: ai-viewer
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/auth-type: basic
-    nginx.ingress.kubernetes.io/auth-secret: ai-viewer-basic-auth
-    nginx.ingress.kubernetes.io/auth-realm: ai-viewer
 spec:
   ingressClassName: nginx
   tls:

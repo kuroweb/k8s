@@ -1,4 +1,4 @@
-# Service を直接呼ぶと Ingress の Basic 認証を通らないため、ingress-nginx からの通信だけを許可する
+# クラスタ内のほかの Pod から直接呼ばせないため、ingress-nginx からの通信だけを許可する
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
