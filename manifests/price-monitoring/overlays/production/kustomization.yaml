@@ -23,6 +23,24 @@ images:
     newName: docker-registry.kuroweb.net/auth-provider-backend-production
     newTag: 13044a6b189d625f772d7b1589fa2bc988ab76e2
 
+replacements:
+  - source:
+      kind: Job
+      name: backend-migrate-placeholder
+      fieldPath: spec.template.spec.containers.[name=backend-migrate].image
+      options:
+        delimiter: ":"
+        index: 1
+    targets:
+      - select:
+          kind: Job
+          name: backend-migrate-placeholder
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+          index: 2
+
 patches:
   - path: patches/backend.yaml
   - path: patches/backend-db.yaml

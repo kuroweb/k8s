@@ -33,6 +33,8 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: backend-browser-restart
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   schedule: "0 0,12 * * *"
   timeZone: Asia/Tokyo

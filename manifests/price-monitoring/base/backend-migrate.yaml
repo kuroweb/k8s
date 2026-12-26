@@ -1,33 +1,34 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: batch/v1
+kind: Job
 metadata:
-  name: backend-migrate-deployment
+  name: backend-migrate-placeholder
   labels:
     app: price-monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: price-monitoring
-      server: backend-migrate
+  backoffLimit: 3
   template:
     metadata:
       labels:
         app: price-monitoring
         server: backend-migrate
     spec:
+      restartPolicy: Never
       containers:
         - name: backend-migrate
           image: docker-registry.kuroweb.net/price-monitoring-backend:placeholder
-          command:
-            - "/bin/sh"
-            - "-c"
-            - "RAILS_ENV=PLACEHOLDER_RAILS_ENV rails db:create && RAILS_ENV=PLACEHOLDER_RAILS_ENV rails db:migrate && ./bin/rails server -b 0.0.0.0 -p 3000 -e PLACEHOLDER_RAILS_ENV"
+          command: ["/bin/sh", "-c", "rails db:create && rails db:migrate"]
           resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
             limits:
-              cpu: "300m"
-              memory: "500Mi"
+              memory: "512Mi"
           env:
+            - name: RAILS_ENV
+              value: "PLACEHOLDER_RAILS_ENV"
             - name: DB_HOST_NAME
               value: backend-db-service
             - name: DB_DATABASE_NAME

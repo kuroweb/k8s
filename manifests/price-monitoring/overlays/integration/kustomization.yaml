@@ -22,6 +22,24 @@ images:
     newName: docker-registry.kuroweb.net/auth-provider-backend-integration
     newTag: bbde914ff6386648ac6025390b326ab249ba23a3
 
+replacements:
+  - source:
+      kind: Job
+      name: backend-migrate-placeholder
+      fieldPath: spec.template.spec.containers.[name=backend-migrate].image
+      options:
+        delimiter: ":"
+        index: 1
+    targets:
+      - select:
+          kind: Job
+          name: backend-migrate-placeholder
+        fieldPaths:
+          - metadata.name
+        options:
+          delimiter: "-"
+          index: 2
+
 patches:
   - path: patches/backend.yaml
   - path: patches/backend-db.yaml
@@ -37,8 +55,15 @@ patches:
   - path: patches/auth-provider-db.yaml
   - path: patches/auth-provider-redis.yaml
   - path: patches/auth-provider-migrate.yaml
+  # integration は休止中のため、migration の Job を実行せずに完了させ、全 Deployment を 0 にしている。ここから下を消せば復活する
+  - target:
+      kind: Job
+      name: backend-migrate-placeholder
+    patch: |-
+      - op: add
+        path: /spec/completions
+        value: 0
 
-# integration は休止中のため全 Deployment を 0 にしている。このブロックを消せば復活する
 replicas:
   - name: auth-provider-db-deployment
     count: 0
@@ -55,8 +80,6 @@ replicas:
   - name: backend-batch-3-deployment
     count: 0
   - name: backend-db-deployment
-    count: 0
-  - name: backend-migrate-deployment
     count: 0
   - name: backend-redis-deployment
     count: 0
