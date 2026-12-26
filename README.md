@@ -62,13 +62,13 @@ graph
 | 10.15.100.225 | price-monitoring-integration | backend-playwright-service |
 | 10.15.100.227 | price-monitoring-integration | frontend-service |
 | 10.15.100.228 | price-monitoring-integration | backend-service |
-| 10.15.100.230 | auth-provider-production | backend-service |
-| 10.15.100.231 | auth-provider-production | backend-db-service |
-| 10.15.100.234 | auth-provider-integration | backend-service |
-| 10.15.100.235 | auth-provider-integration | backend-db-service |
-| 10.15.100.236 | auth-provider-integration | backend-redis-service |
+| 10.15.100.230 | price-monitoring-production | auth-provider-service |
+| 10.15.100.231 | price-monitoring-production | auth-provider-db-service |
+| 10.15.100.234 | price-monitoring-integration | auth-provider-service |
+| 10.15.100.235 | price-monitoring-integration | auth-provider-db-service |
+| 10.15.100.236 | price-monitoring-integration | auth-provider-redis-service |
 | 10.15.200.200 | price-monitoring-integration | backend-batch-3-service |
-| 10.15.200.201 | auth-provider-production | backend-redis-service |
+| 10.15.200.201 | price-monitoring-production | auth-provider-redis-service |
 
 ## Applications
 
@@ -82,7 +82,7 @@ graph
 | price-monitoring → Frontend | https://price-monitoring.kuroweb.net |
 | price-monitoring → Backend API | https://price-monitoring.kuroweb.net/api |
 | price-monitoring → Sidekiq管理画面 | https://price-monitoring.kuroweb.net/sidekiq |
-| price-monitoring → Auth Provider | https://auth.price-monitoring.kuroweb.net |
+| price-monitoring → Auth Provider | https://auth-provider.kuroweb.net |
 | curio | https://curio.kuroweb.net |
 
 ## Secrets
