@@ -1,0 +1,28 @@
+port = "8080"
+stateless = true
+cluster_provider_strategy = "in-cluster"
+# 既定の passthrough は、クライアントの Bearer トークンを Kubernetes に渡し、その権限で動く
+cluster_auth_mode = "kubeconfig"
+read_only = true
+toolsets = ["core"]
+enabled_tools = [
+  "pods_list_in_namespace",
+  "pods_get",
+  "pods_log",
+  "events_list",
+  "resources_list",
+  "resources_get",
+]
+# 既定値のままだと、同時実行時に必要なメモリが約 9 GiB になる
+max_in_flight = 10
+max_result_bytes = 2097152
+server_instructions = """
+自宅 k8s の production を参照する。変更はできない。
+参照できる namespace は price-monitoring-production と curio-production。namespace は省略せずに必ず指定する。
+参照できる kind は Pod、Event、Service、PersistentVolumeClaim、Deployment、ReplicaSet、Job、CronJob、Ingress、EndpointSlice。
+Argo CD の同期状態は、argocd namespace の argoproj.io/v1alpha1 Application を fieldSelector の metadata.name=price-monitoring-production か metadata.name=curio-production で絞って resources_list で見る。詳細は resources_get で見る。
+過去のログの検索には VictoriaLogs を使う。
+"""
+
+[http]
+max_body_bytes = 1048576

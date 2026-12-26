@@ -1,0 +1,44 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-viewer
+  namespace: ai-viewer
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: ai-viewer-basic-auth
+    nginx.ingress.kubernetes.io/auth-realm: ai-viewer
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - ai-viewer.kuroweb.net
+      secretName: ai-viewer-ingress-cert
+  rules:
+    - host: ai-viewer.kuroweb.net
+      http:
+        paths:
+          - path: /mcp
+            pathType: Exact
+            backend:
+              service:
+                name: ai-viewer
+                port:
+                  name: http
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ai-viewer-ingress-cert
+  namespace: ai-viewer
+spec:
+  secretName: ai-viewer-ingress-cert
+  issuerRef:
+    name: tls-cluster-issuer
+    kind: ClusterIssuer
+  commonName: ai-viewer.kuroweb.net
+  dnsNames:
+    - ai-viewer.kuroweb.net
+  renewBefore: 720h
+  duration: 2160h
