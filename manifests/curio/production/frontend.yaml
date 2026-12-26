@@ -40,6 +40,11 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+          # 入口の転送先から外れるまで、SIGTERM で待ち受けが閉じるのを遅らせる
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           readinessProbe:
             httpGet: &root
               path: /
