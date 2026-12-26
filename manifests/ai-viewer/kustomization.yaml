@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# 参照先の namespace に置く Role まで書き換わるため、namespace: は使わない
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - server.yaml
+  - network-policy.yaml
+  - ingress.yaml
+
+configMapGenerator:
+  - name: ai-viewer
+    namespace: ai-viewer
+    files:
+      - config.toml

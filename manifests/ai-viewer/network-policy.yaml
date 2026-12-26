@@ -1,0 +1,24 @@
+# Service を直接呼ぶと Ingress の Basic 認証を通らないため、ingress-nginx からの通信だけを許可する
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-viewer
+  namespace: ai-viewer
+spec:
+  podSelector:
+    matchLabels:
+      app: ai-viewer
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ingress-nginx
+              app.kubernetes.io/component: controller
+      ports:
+        - protocol: TCP
+          port: 8080
