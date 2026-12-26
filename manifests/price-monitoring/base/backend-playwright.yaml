@@ -20,6 +20,8 @@ metadata:
   name: backend-playwright-deployment
   labels:
     app: price-monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: 10
   selector:

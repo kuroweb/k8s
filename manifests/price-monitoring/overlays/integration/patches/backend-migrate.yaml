@@ -1,21 +1,15 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: batch/v1
+kind: Job
 metadata:
-  name: backend-migrate-deployment
+  name: backend-migrate-placeholder
 spec:
   template:
     spec:
       containers:
         - name: backend-migrate
-          command:
-            - "/bin/sh"
-            - "-c"
-            - "RAILS_ENV=integration rails db:create && RAILS_ENV=integration rails db:migrate && ./bin/rails server -b 0.0.0.0 -p 3000 -e integration"
-          resources:
-            limits:
-              cpu: "300m"
-              memory: "300Mi"
           env:
+            - name: RAILS_ENV
+              value: "integration"
             - name: DD_SERVICE
               value: "price-monitoring-integration"
             - name: DD_ENV
