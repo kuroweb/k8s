@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service
+spec:
+  selector:
+    app: curio
+    server: api
+  type: ClusterIP
+  ports:
+    - name: http
+      protocol: TCP
+      port: 3000
+      targetPort: 3000
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-deployment
+  labels:
+    app: curio
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: curio
+      server: api
+  template:
+    metadata:
+      labels:
+        app: curio
+        server: api
+    spec:
+      containers:
+        - name: api
+          image: docker-registry.kuroweb.net/curio-backend:placeholder
+          ports:
+            - name: http
+              containerPort: 3000
+          # Puma は SIGTERM を受けるとすぐ待ち受けを閉じるため、入口の転送先から外れるまで SIGTERM を遅らせる
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          # Host が APP_HOST と違う要求は拒否される
+          startupProbe:
+            httpGet: &up
+              path: /up
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: curio.kuroweb.net
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: *up
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: *up
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              memory: "512Mi"
+          env:
+            - name: APP_HOST
+              value: curio.kuroweb.net
+            - name: SECRET_KEY_BASE
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: SECRET_KEY_BASE
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: DB_PASSWORD
+            - name: DATABASE_URL
+              value: "postgres://curio:$(DB_PASSWORD)@db-service:5432/curio_production"

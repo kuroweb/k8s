@@ -19,6 +19,10 @@ graph LR
     app["アプリPod<br/>stdout / stderr"]
   end
 
+  subgraph curio["curio-production"]
+    curioapp["アプリとDBのPod<br/>stdout / stderr"]
+  end
+
   subgraph logging["logging"]
     fb["Fluent Bit<br/>DaemonSet（worker）"]
     vl["VictoriaLogs<br/>1 replica"]
@@ -30,6 +34,7 @@ graph LR
   ai["AIクライアント<br/>mcp-victorialogs"]
 
   app -- "/var/log/containers" --> fb
+  curioapp -- "/var/log/containers" --> fb
   fb -- "HTTP :9428" --> vl
   vl --> pvc
   browser --> ingress --> vl
@@ -41,8 +46,8 @@ graph LR
 | Namespace | `logging` |
 | VictoriaLogs | 公式chart `0.13.13` / `v1.54.0`、1 replica |
 | Fluent Bit | 公式chart `0.58.3` / `5.1.3`、workerごとのDaemonSet |
-| 収集元 | `price-monitoring-production` のコンテナ標準出力・標準エラー |
-| 除外 | backend-db、backend-redis、auth-provider-db、auth-provider-redisのPod全体（一時診断コンテナも含む） |
+| 収集元 | `price-monitoring-production` と `curio-production` のコンテナ標準出力・標準エラー |
+| 除外 | `price-monitoring-production` のbackend-db、backend-redis、auth-provider-db、auth-provider-redisのPod全体（一時診断コンテナも含む） |
 | 保存 | Longhorn PVC 20 GiB、7日保持、容量による削除閾値14 GiB |
 | 接続 | HTTPS Ingress（内部ネットワークのみ・認証なし）。クラスタ内はClusterIP |
 
@@ -91,6 +96,7 @@ env:="production" _time:30m
 k8s_namespace_name:="price-monitoring-production" k8s_container_name:="backend" _time:30m
 k8s_container_name:="backend" _time:30m error
 _time:30m | stats by (k8s_container_name) count()
+k8s_namespace_name:="curio-production" _time:30m error
 ```
 
 | フィールド | 内容 |

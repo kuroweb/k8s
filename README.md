@@ -12,6 +12,7 @@
 
 - クラスタの構築とアプリケーションの導入手順は [infra リポジトリ](https://github.com/kuroweb/infra/blob/master/docs/setup/index.md) を参照
 - productionのログ収集・検索とAI接続は [ログ基盤の運用手順](docs/logging.md) を参照
+- curioの導入・リリース・障害時の対応は [curioの運用手順](docs/curio.md) を参照
 
 ## Nodes
 
@@ -82,6 +83,7 @@ graph
 | price-monitoring → Backend API | https://price-monitoring.kuroweb.net/api |
 | price-monitoring → Sidekiq管理画面 | https://price-monitoring.kuroweb.net/sidekiq |
 | price-monitoring → Auth Provider | https://auth.price-monitoring.kuroweb.net |
+| curio | https://curio.kuroweb.net |
 
 ## Secrets
 

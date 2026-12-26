@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-service
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  selector:
+    app: curio
+    server: db
+  type: ClusterIP
+  ports:
+    - name: postgres
+      protocol: TCP
+      port: 5432
+      targetPort: 5432
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-deployment
+  labels:
+    app: curio
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: curio
+      server: db
+  template:
+    metadata:
+      labels:
+        app: curio
+        server: db
+    spec:
+      containers:
+        - name: db
+          image: postgres:18.7-trixie
+          ports:
+            - name: postgres
+              containerPort: 5432
+          # DB の作成中に一時的に起動するサーバーは TCP で待ち受けないため、-h を付けて Ready にしない
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "curio", "-d", "curio_production"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              memory: "1Gi"
+          volumeMounts:
+            # 18 からデータは /var/lib/postgresql/18/docker に置かれるため、17 までの /var/lib/postgresql/data にはマウントしない
+            - name: db-storage
+              mountPath: /var/lib/postgresql
+          env:
+            - name: POSTGRES_DB
+              value: curio_production
+            - name: POSTGRES_USER
+              value: curio
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: DB_PASSWORD
+      volumes:
+        - name: db-storage
+          persistentVolumeClaim:
+            claimName: db-storage
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-storage
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 10Gi

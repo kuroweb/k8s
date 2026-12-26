@@ -63,7 +63,7 @@ spec:
           inputs: |
             [INPUT]
                 Name tail
-                Path /var/log/containers/*_price-monitoring-production_*.log
+                Path /var/log/containers/*_price-monitoring-production_*.log,/var/log/containers/*_curio-production_*.log
                 Exclude_Path /var/log/containers/backend-db-*_price-monitoring-production_*.log,/var/log/containers/backend-redis-*_price-monitoring-production_*.log,/var/log/containers/auth-provider-db-*_price-monitoring-production_*.log,/var/log/containers/auth-provider-redis-*_price-monitoring-production_*.log
                 Tag kube.*
                 multiline.parser cri
