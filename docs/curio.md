@@ -39,8 +39,7 @@ graph LR
 
 **実行場所**: 指定のないものはmaster-1
 
-1. `curio.kuroweb.net` のDNSを、ほかのサービスと同じIngressのIPに向ける
-2. namespaceを作る
+1. namespaceを作る
 
    ```sh
    cd ~/environment/k8s
@@ -48,7 +47,7 @@ graph LR
    kubectl apply -f manifests/curio/production/namespace.yaml
    ```
 
-3. k8s-secretに次のSecretを置き、`curio-production` に反映する
+2. k8s-secretに次のSecretを置き、`curio-production` に反映する
 
    | Secret | キー | 内容 |
    | --- | --- | --- |
@@ -56,8 +55,8 @@ graph LR
    | `backend-secret` | `DB_PASSWORD` | DBのパスワード。`openssl rand -hex 32` で作る。接続先のURLに埋め込むので、英数字だけにする |
    | `worker-secret` | `DYNAMIC_PROXY_LIST_URL` | プロキシの一覧のURL |
 
-4. curioのCDを動かし、イメージのpushとタグの更新が終わるのを待つ。確認: `manifests/curio/production/kustomization.yaml` の `newTag` が2つともSHAになっている
-5. Applicationを作る
+3. curioのCDを動かし、イメージのpushとタグの更新が終わるのを待つ。確認: `manifests/curio/production/kustomization.yaml` の `newTag` が2つともSHAになっている
+4. Applicationを作る
 
    ```sh
    cd ~/environment/k8s
@@ -66,7 +65,7 @@ graph LR
    kubectl apply -f manifests/applications/fluent-bit.yaml
    ```
 
-6. 確認
+5. 確認
 
    ```sh
    kubectl get application curio-production -n argocd

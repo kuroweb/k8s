@@ -40,6 +40,11 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+          # Puma は SIGTERM を受けるとすぐ待ち受けを閉じるため、入口の転送先から外れるまで SIGTERM を遅らせる
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           # Host が APP_HOST と違う要求は拒否される
           startupProbe:
             httpGet: &up
@@ -62,9 +67,9 @@ spec:
           resources:
             requests:
               cpu: "100m"
-              memory: "384Mi"
+              memory: "256Mi"
             limits:
-              memory: "768Mi"
+              memory: "512Mi"
           env:
             - name: APP_HOST
               value: curio.kuroweb.net
