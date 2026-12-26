@@ -22,3 +22,5 @@ spec:
               value: "price-monitoring"
             - name: DD_ENV
               value: "production"
+            - name: MALLOC_ARENA_MAX
+              value: "2"
