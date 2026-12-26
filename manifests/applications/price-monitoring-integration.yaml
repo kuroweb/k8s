@@ -14,5 +14,5 @@ spec:
     namespace: price-monitoring-integration
   syncPolicy:
     automated:
-      prune: false
+      prune: true
       selfHeal: true
