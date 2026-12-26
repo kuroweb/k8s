@@ -109,4 +109,5 @@ Jobが失敗すると、api、worker、frontendは前のイメージのまま動
 
 - `DB_PASSWORD` をSecretで変えても、作成済みのDBのパスワードは変わらない。先にDBで `ALTER USER` を実行する
 - Applicationは `prune: true` なので、マニフェストから消したリソースはクラスタからも消える。namespace、DB、PVC、NetworkPolicyは `Prune=false` で残す
+- Applicationを削除すると、管理下のリソースも消える。namespaceとPVCは `Delete=false` で残るので、DBのデータは消えない。どちらも手で消さない
 - PostgreSQLのメジャー版を上げるときは、データの移行が要る。イメージのタグだけを変えない
