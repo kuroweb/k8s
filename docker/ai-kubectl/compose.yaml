@@ -1,0 +1,21 @@
+name: ai-kubectl
+
+services:
+  ai-kubectl:
+    build: .
+    container_name: ai-kubectl
+    # sleep は PID 1 だと SIGTERM を無視し、停止に 10 秒かかる
+    init: true
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # API サーバーの証明書を検証できるよう、kubeadm の control-plane-endpoint と同じ名前でつなぐ
+    extra_hosts:
+      - "master-1:10.15.100.10"
+    volumes:
+      - kubeconfig:/kubeconfig
+
+volumes:
+  kubeconfig:
