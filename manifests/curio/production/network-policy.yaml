@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-ingress
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  podSelector:
+    matchLabels:
+      app: curio
+      server: db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: curio
+            matchExpressions:
+              - key: server
+                operator: In
+                values:
+                  - api
+                  - worker
+                  - backend-migrate
+      ports:
+        - protocol: TCP
+          port: 5432

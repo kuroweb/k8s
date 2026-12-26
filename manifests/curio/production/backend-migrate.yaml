@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-migrate-placeholder
+  labels:
+    app: curio
+  annotations:
+    # 終わるまで api と worker を更新しない
+    argocd.argoproj.io/sync-wave: "1"
+    # 同じタグのまま Job の設定を変えたときや、失敗後に手動で Sync したときに、作り直して実行する
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: curio
+        server: backend-migrate
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backend-migrate
+          image: docker-registry.kuroweb.net/curio-backend:placeholder
+          args: ["bin/rails", "db:migrate"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              memory: "512Mi"
+          env:
+            - name: APP_HOST
+              value: curio.kuroweb.net
+            - name: SECRET_KEY_BASE
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: SECRET_KEY_BASE
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: DB_PASSWORD
+            - name: DATABASE_URL
+              value: "postgres://curio:$(DB_PASSWORD)@db-service:5432/curio_production"
