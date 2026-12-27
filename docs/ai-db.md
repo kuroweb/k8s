@@ -186,4 +186,4 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    ```
 
 4. k8s-secretから `manifests/ai-db` と `manifests/applications/ai-db.yaml` を消す
-5. `manifests/curio/production/network-policy.yaml` から、namespace `ai-db` の許可を消す
+5. このリポジトリから `manifests/ai-db`、`manifests/applications/ai-db.yaml`、[network-policy.yaml](../manifests/curio/production/network-policy.yaml) の `ai-db` への許可、この文書と、READMEと [curio.md](curio.md) の案内を消す
