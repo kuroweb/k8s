@@ -5,7 +5,7 @@ type = "mysql"
 host = "backend-db-service.price-monitoring-production.svc"
 port = 3306
 database = "backend_production"
-user = "ai_viewer"
+user = "ai_db_viewer"
 password = "${PRICE_MONITORING_DB_PASSWORD}"
 query_timeout = 10
 # 既定では起動時に接続できないと終了し、片方の DB が止まっただけで両方読めなくなるため、lazy にする
@@ -18,7 +18,7 @@ type = "postgres"
 host = "db-service.curio-production.svc"
 port = 5432
 database = "curio_production"
-user = "ai_viewer"
+user = "ai_db_viewer"
 password = "${CURIO_DB_PASSWORD}"
 query_timeout = 10
 lazy = true

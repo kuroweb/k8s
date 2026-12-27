@@ -18,7 +18,7 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 
 `execute_sql_*` はSELECTなど、データを読むSQLを実行し、`search_objects_*` はテーブルや列を調べる。クエリは10秒、結果は1,000行で打ち切る。
 
-書き込みとDDLは、DBHubの `readonly` と、DBのユーザー `ai_viewer` の権限の両方で拒否する。auth-providerのDBには、パスワードのハッシュとOAuthのトークンが入っているため、接続しない。
+書き込みとDDLは、DBHubの `readonly` と、DBのユーザー `ai_db_viewer` の権限の両方で拒否する。auth-providerのDBには、パスワードのハッシュとOAuthのトークンが入っているため、接続しない。
 
 接続はHTTPS Ingress（内部ネットワークのみ・認証なし）。公開するパスは `/mcp` だけ。認証がないため、内部ネットワーク上の端末からは誰でも2つのDBの全テーブルを読める。読んだ内容はAIモデルの提供元へ送信される。
 
@@ -88,22 +88,22 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 
    `ai-db-viewer-secret` の `DATA` が `2` になるまで待つ
 
-3. master-1で、price-monitoringのDBに `ai_viewer` を作る
+3. master-1で、price-monitoringのDBに `ai_db_viewer` を作る
 
    ```sh
    PASSWORD=$(kubectl get secret ai-db-viewer-secret -n ai-db-viewer -o jsonpath='{.data.PRICE_MONITORING_DB_PASSWORD}' | base64 -d)
    kubectl exec -i -n price-monitoring-production deploy/backend-db-deployment -- \
      sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<SQL
-   CREATE USER 'ai_viewer'@'%' IDENTIFIED BY '${PASSWORD:?}';
-   GRANT SELECT ON backend_production.* TO 'ai_viewer'@'%';
-   SHOW GRANTS FOR 'ai_viewer'@'%';
+   CREATE USER 'ai_db_viewer'@'%' IDENTIFIED BY '${PASSWORD:?}';
+   GRANT SELECT ON backend_production.* TO 'ai_db_viewer'@'%';
+   SHOW GRANTS FOR 'ai_db_viewer'@'%';
    SQL
    unset PASSWORD
    ```
 
    `USAGE` と、`backend_production` への `SELECT` だけが表示される
 
-4. master-1で、curioのDBに `ai_viewer` を作る
+4. master-1で、curioのDBに `ai_db_viewer` を作る
 
    ```sh
    PASSWORD=$(kubectl get secret ai-db-viewer-secret -n ai-db-viewer -o jsonpath='{.data.CURIO_DB_PASSWORD}' | base64 -d)
@@ -111,12 +111,12 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
      psql -U curio -d curio_production -v ON_ERROR_STOP=1 -1 <<SQL
    -- 失敗したSQLはパスワードごとログに残り、VictoriaLogsに送られるため止める
    SET LOCAL log_min_error_statement = panic;
-   CREATE ROLE ai_viewer LOGIN PASSWORD '${PASSWORD:?}';
+   CREATE ROLE ai_db_viewer LOGIN PASSWORD '${PASSWORD:?}';
    -- 既定では、どのユーザーも一時テーブルを作れる
    REVOKE TEMPORARY ON DATABASE curio_production FROM PUBLIC;
-   GRANT SELECT ON ALL TABLES IN SCHEMA public TO ai_viewer;
+   GRANT SELECT ON ALL TABLES IN SCHEMA public TO ai_db_viewer;
    -- 後からマイグレーションで増えるテーブルも読めるようにする
-   ALTER DEFAULT PRIVILEGES FOR ROLE curio IN SCHEMA public GRANT SELECT ON TABLES TO ai_viewer;
+   ALTER DEFAULT PRIVILEGES FOR ROLE curio IN SCHEMA public GRANT SELECT ON TABLES TO ai_db_viewer;
    SQL
    unset PASSWORD
    ```
@@ -170,17 +170,17 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    kubectl delete namespace ai-db-viewer
    ```
 
-3. master-1で、両方のDBから `ai_viewer` を消す
+3. master-1で、両方のDBから `ai_db_viewer` を消す
 
    ```sh
    kubectl exec -i -n price-monitoring-production deploy/backend-db-deployment -- \
      sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<'SQL'
-   DROP USER 'ai_viewer'@'%';
+   DROP USER 'ai_db_viewer'@'%';
    SQL
    kubectl exec -i -n curio-production deploy/db-deployment -- \
      psql -U curio -d curio_production -v ON_ERROR_STOP=1 -1 <<'SQL'
-   DROP OWNED BY ai_viewer;
-   DROP ROLE ai_viewer;
+   DROP OWNED BY ai_db_viewer;
+   DROP ROLE ai_db_viewer;
    GRANT TEMPORARY ON DATABASE curio_production TO PUBLIC;
    SQL
    ```
