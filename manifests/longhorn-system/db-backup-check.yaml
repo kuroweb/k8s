@@ -1,0 +1,149 @@
+# 本番 DB の直近のバックアップが 24 時間以内にあるかを毎朝確かめ、なければ Discord に知らせる
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: db-backup-checker
+  namespace: longhorn-system
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: db-backup-checker
+  namespace: longhorn-system
+rules:
+  - apiGroups: ["longhorn.io"]
+    resources: ["volumes", "backups", "backuptargets"]
+    verbs: ["list"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: db-backup-checker
+  namespace: longhorn-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: db-backup-checker
+subjects:
+  - kind: ServiceAccount
+    name: db-backup-checker
+    namespace: longhorn-system
+
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup-check
+  namespace: longhorn-system
+spec:
+  schedule: "0 6 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          serviceAccountName: db-backup-checker
+          restartPolicy: Never
+          containers:
+            - name: check
+              image: python:3.15.2-alpine3.24
+              env:
+                - name: DISCORD_WEBHOOK_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: discord-secret
+                      key: DISCORD_WEBHOOK_URL
+              resources:
+                limits:
+                  cpu: "100m"
+                  memory: "128Mi"
+              command:
+                - python3
+                - -u
+                - -c
+                - |
+                  import json, os, ssl, urllib.request
+                  from datetime import datetime, timedelta, timezone
+
+                  PVCS = [
+                      "price-monitoring-production/backend-db-storage",
+                      "price-monitoring-production/auth-provider-db-storage",
+                      "curio-production/db-storage",
+                  ]
+                  JST = timezone(timedelta(hours=9))
+                  SA = "/var/run/secrets/kubernetes.io/serviceaccount"
+
+                  def items(resource):
+                      with open(f"{SA}/token") as f:
+                          token = f.read()
+                      req = urllib.request.Request(
+                          f"https://kubernetes.default.svc/apis/longhorn.io/v1beta2/namespaces/longhorn-system/{resource}",
+                          headers={"Authorization": f"Bearer {token}"},
+                      )
+                      context = ssl.create_default_context(cafile=f"{SA}/ca.crt")
+                      with urllib.request.urlopen(req, timeout=30, context=context) as res:
+                          return json.load(res)["items"]
+
+                  def parse(value):
+                      return datetime.fromisoformat(value) if value else None
+
+                  def find_problems():
+                      since = datetime.now(timezone.utc) - timedelta(hours=24)
+                      volumes = {}
+                      for v in items("volumes"):
+                          k = v["status"].get("kubernetesStatus") or {}
+                          # PVC を消したあとのボリュームにも、前の PVC 名が残る
+                          if k.get("pvStatus") == "Bound":
+                              volumes[f"{k.get('namespace')}/{k.get('pvcName')}"] = v
+                      backups = items("backups")
+
+                      problems = []
+                      for pvc in PVCS:
+                          v = volumes.get(pvc)
+                          if v is None:
+                              problems.append(f"{pvc}: Longhorn のボリュームが見つからない")
+                              continue
+                          last = parse(v["status"].get("lastBackupAt"))
+                          if last and last > since:
+                              continue
+                          shown = f"{last.astimezone(JST):%Y-%m-%d %H:%M}" if last else "なし"
+                          errors = [
+                              b["status"].get("error") or b["status"]["state"]
+                              for b in backups
+                              if (b["metadata"].get("labels") or {}).get("backup-volume") == v["metadata"]["name"]
+                              and b["status"].get("state") in ("Error", "Unknown")
+                              and parse(b["metadata"]["creationTimestamp"]) > since
+                          ]
+                          reason = f"失敗: {errors[-1][:300]}" if errors else "バックアップが作られていない"
+                          problems.append(f"{pvc}: 直近のバックアップ {shown}。{reason}")
+                      if problems:
+                          for t in items("backuptargets"):
+                              if t["metadata"]["name"] == "default" and not t["status"].get("available"):
+                                  messages = [c.get("message", "") for c in t["status"].get("conditions") or []]
+                                  problems.append(f"バックアップ先に接続できない: {' '.join(messages)[:300]}")
+                      return problems
+
+                  try:
+                      problems = find_problems()
+                  except Exception as e:
+                      problems = [f"バックアップの状態を確認できない: {e!r}"[:300]]
+
+                  if not problems:
+                      print("ok")
+                      raise SystemExit
+
+                  content = "\n".join(["本番 DB のバックアップに問題があります", *(f"- {p}" for p in problems)])
+                  print(content)
+                  req = urllib.request.Request(
+                      os.environ["DISCORD_WEBHOOK_URL"],
+                      data=json.dumps({"content": content[:2000], "allowed_mentions": {"parse": []}}).encode(),
+                      # 既定の User-Agent は Discord に拒否される
+                      headers={"Content-Type": "application/json", "User-Agent": "db-backup-check"},
+                  )
+                  urllib.request.urlopen(req, timeout=30).close()
