@@ -7,6 +7,7 @@ pve-2側の構築は [バックアップ構築](https://github.com/kuroweb/infra
 - [構成](#構成)
 - [導入](#導入)
 - [結果の通知](#結果の通知)
+- [NFSへの通信の制限](#nfsへの通信の制限)
 - [設定を変えるときの注意](#設定を変えるときの注意)
 
 ## 構成
@@ -17,6 +18,7 @@ pve-2側の構築は [バックアップ構築](https://github.com/kuroweb/infra
 | バックアップ先 | `nfs://192.168.0.60:/srv/backup-ssd/longhorn`。[longhorn.yaml](../manifests/applications/longhorn.yaml) の `defaultBackupStore` で指定する |
 | 取得 | RecurringJob `db-backup`。毎日3:00、30世代。7回に1回は全ブロックを書き直す |
 | 確認と通知 | CronJob `db-backup-check`。毎日6:00 |
+| 通信の制限 | CiliumClusterwideNetworkPolicy `deny-backup-nfs`。Longhorn以外のPodからNFSへの通信を止める |
 
 ## 導入
 
@@ -80,8 +82,25 @@ pve-2のNFSにworkerから接続できるようになってから行う。
 
 RecurringJobのJobは、ボリュームのバックアップが失敗しても `Complete` になる。成否はJobではなく `backups.longhorn.io` の `STATE` で見る。
 
+## NFSへの通信の制限
+
+pve-2のNFSには、本番DBのバックアップ（`longhorn`）のほかに、master-1とTailscaleのLXCのバックアップ（`pve`）もある。VMとPodの通信は、pve-2からはどれもpve-1と同じ192.168.0.50に見えるため、NFS側では送信元を区別できない。[backup-nfs-policy.yaml](../manifests/longhorn-system/backup-nfs-policy.yaml) で、Podから192.168.0.60の2049番（TCPとUDP）への通信を止める。
+
+| 通信元 | 2049番への通信 |
+| --- | --- |
+| `longhorn-manager`（一覧と削除）、`instance-manager`（バックアップと復元） | 届く。`pve` のディレクトリへの通信も区別できない |
+| 上の2つ以外のPod | 止まる |
+| `hostNetwork` のPod、ノード自身、ノードの権限を取れるPod（privilegedなど） | 止まらない |
+| Kubernetes以外のVM | 止まらない |
+
+- 止まるのは2049番だけで、ほかの通信には影響しない
+- LonghornのSystem Restoreと、バックアップからのBacking Imageの復元は、別のPodがNFSに接続するため止まる。使うときはそのPodも除外に加える
+
 ## 設定を変えるときの注意
 
 - 対象のPVCを増やすときは、PVCに3つのラベル（`source`、`default`、`db-backup`）を付け、[db-backup-check.yaml](../manifests/longhorn-system/db-backup-check.yaml) の `PVCS` にも足す
+- [backup-nfs-policy.yaml](../manifests/longhorn-system/backup-nfs-policy.yaml) の `enableDefaultDeny` を消すと、対象のPodの外向きの通信がすべて止まる
+- Longhornを上げるときは、`longhorn-manager` の `app` と `instance-manager` の `longhorn.io/component` のラベルが変わっていないか確かめる。変わるとバックアップが止まる
+- `longhorn-config` は `prune: false` なので、マニフェストを消してもポリシーは残る。masterから消した後に `kubectl delete ciliumclusterwidenetworkpolicy deny-backup-nfs` を実行する
 - `default` のラベルを外すと、スナップショットとtrimの対象から外れる
 - `price-monitoring` のラベルは `overlays/production` のパッチに付ける。`base` に付けるとintegrationも対象になる

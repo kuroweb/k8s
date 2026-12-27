@@ -1,0 +1,50 @@
+# Longhorn 以外の Pod から、バックアップ先の NFS（pve-2）への通信を止める
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-backup-nfs
+specs:
+  - endpointSelector:
+      matchExpressions:
+        - key: io.kubernetes.pod.namespace
+          operator: NotIn
+          values:
+            - longhorn-system
+    # false にしないと、2049 番以外の外向きの通信もすべて止まる
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toCIDR:
+          - 192.168.0.60/32
+        toPorts:
+          - ports:
+              - port: "2049"
+                protocol: TCP
+              - port: "2049"
+                protocol: UDP
+  # longhorn-system では、バックアップを読み書きする longhorn-manager と instance-manager だけを除く
+  - endpointSelector:
+      matchExpressions:
+        - key: io.kubernetes.pod.namespace
+          operator: In
+          values:
+            - longhorn-system
+        - key: app
+          operator: NotIn
+          values:
+            - longhorn-manager
+        - key: longhorn.io/component
+          operator: NotIn
+          values:
+            - instance-manager
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toCIDR:
+          - 192.168.0.60/32
+        toPorts:
+          - ports:
+              - port: "2049"
+                protocol: TCP
+              - port: "2049"
+                protocol: UDP
