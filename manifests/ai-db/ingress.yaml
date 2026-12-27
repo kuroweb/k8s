@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-db
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - ai-db.kuroweb.net
+      secretName: ai-db-ingress-cert
+  rules:
+    - host: ai-db.kuroweb.net
+      http:
+        paths:
+          - path: /mcp
+            pathType: Exact
+            backend:
+              service:
+                name: ai-db
+                port:
+                  name: http
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ai-db-ingress-cert
+spec:
+  secretName: ai-db-ingress-cert
+  issuerRef:
+    name: tls-cluster-issuer
+    kind: ClusterIssuer
+  commonName: ai-db.kuroweb.net
+  dnsNames:
+    - ai-db.kuroweb.net
+  renewBefore: 720h
+  duration: 2160h
