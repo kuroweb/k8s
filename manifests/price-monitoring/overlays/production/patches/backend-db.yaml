@@ -21,3 +21,13 @@ spec:
             limits:
               cpu: "500m"
               memory: "1000Mi"
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-db-storage
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/default: enabled
+    recurring-job-group.longhorn.io/db-backup: enabled

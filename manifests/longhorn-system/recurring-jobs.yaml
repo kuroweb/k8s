@@ -1,8 +1,26 @@
-# volume のスナップショットのローテーションと、消したデータの領域の解放
+# 本番 DB のバックアップ、volume のスナップショットのローテーション、消したデータの領域の解放
+# db-backup グループ: 本番 DB を日次で NFS にバックアップし、30 世代を残す
 # default グループ: スナップショットを日次で 3 つにローテーションする
 # registry グループ: イメージは CI から作り直せるため、スナップショットを取らずに領域の解放を優先する
 #   （スナップショットに入ったデータは trim で解放できないため）
-# cron は UTC（JST の 4:30 / 4:45 / 5:00）。registry-cleanup（日曜 4:00 JST）の後に動く
+# cron は UTC（JST の 3:00 / 4:30 / 4:45 / 5:00）。registry-cleanup（日曜 4:00 JST）の後に動く
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: db-backup
+  namespace: longhorn-system
+spec:
+  task: backup
+  cron: "0 18 * * *"
+  groups:
+    - db-backup
+  retain: 30
+  concurrency: 1
+  parameters:
+    # 7 回に 1 回は全ブロックを書き直し、バックアップ先で壊れたブロックを直す
+    full-backup-interval: "7"
+
+---
 apiVersion: longhorn.io/v1beta2
 kind: RecurringJob
 metadata:
