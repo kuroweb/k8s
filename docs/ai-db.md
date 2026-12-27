@@ -7,7 +7,7 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 - [できること](#できること)
 - [導入](#導入)
 - [動作確認](#動作確認)
-- [やめ方](#やめ方)
+- [削除手順](#削除手順)
 
 ## できること
 
@@ -16,15 +16,15 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 | price-monitoringの `backend_production`（MySQL 8.0） | `backend-db-service.price-monitoring-production.svc:3306` | `execute_sql_price_monitoring`、`search_objects_price_monitoring` |
 | curioの `curio_production`（PostgreSQL 18） | `db-service.curio-production.svc:5432` | `execute_sql_curio`、`search_objects_curio` |
 
-`execute_sql_*` はSELECTなどの参照のSQLを実行し、`search_objects_*` はテーブルや列を調べる。1クエリは10秒、結果は1,000行までで打ち切る。
+`execute_sql_*` はSELECTなど、データを読むSQLを実行し、`search_objects_*` はテーブルや列を調べる。クエリは10秒、結果は1,000行で打ち切る。
 
-書き込みとDDLは、DBHubの `readonly` と、DBのユーザー `ai_viewer` の権限の両方で拒否する。auth-providerのDBには、パスワードのハッシュとOAuthのトークンがあるためつながない。
+書き込みとDDLは、DBHubの `readonly` と、DBのユーザー `ai_viewer` の権限の両方で拒否する。auth-providerのDBには、パスワードのハッシュとOAuthのトークンが入っているため、接続しない。
 
 接続はHTTPS Ingress（内部ネットワークのみ・認証なし）。公開するパスは `/mcp` だけ。認証がないため、内部ネットワーク上の端末からは誰でも2つのDBの全テーブルを読める。読んだ内容はAIモデルの提供元へ送信される。
 
 ## 導入
 
-1. Macで、k8s-secretにSecretと、それを反映するApplicationを置く。パスワードはここで作り、画面には出さない
+1. Macで、k8s-secretにSecretと、それを反映するApplicationを置く。パスワードはこのコマンドの中で生成し、画面には表示しない
 
    ```sh
    cd ~/environment/k8s-secret
@@ -121,7 +121,7 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    unset PASSWORD
    ```
 
-   最後に `ALTER DEFAULT PRIVILEGES` が表示される。途中で失敗したときは何も変わらない
+   最後に `ALTER DEFAULT PRIVILEGES` が表示される。途中で失敗した場合、変更はすべて取り消される
 
 5. master-1でApplicationを作る
 
@@ -151,11 +151,11 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    claude mcp list
    ```
 
-   DBにはクエリのたびに必要なら接続するので、DBに届かなくても `Connected` になる
+   DBへの接続はクエリを実行するときに行うため、DBに接続できない状態でも `Connected` になる
 
-3. Claude Codeに「ai-dbで、price-monitoringとcurioの本番DBのテーブル一覧と、それぞれ1テーブルの件数を見て」と頼み、両方の結果が返る
+3. Claude Codeに「ai-dbで、price-monitoringとcurioの本番DBのテーブル一覧と、それぞれ1テーブルの件数を見て」と頼むと、両方の結果が返る
 
-## やめ方
+## 削除手順
 
 1. Macで登録を消す
 
@@ -186,4 +186,4 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    ```
 
 4. k8s-secretから `manifests/ai-db` と `manifests/applications/ai-db.yaml` を消す
-5. このリポジトリから `manifests/ai-db`、`manifests/applications/ai-db.yaml`、[network-policy.yaml](../manifests/curio/production/network-policy.yaml) の `ai-db` への許可、この文書と、READMEと [curio.md](curio.md) の案内を消す
+5. このリポジトリから `manifests/ai-db`、`manifests/applications/ai-db.yaml`、[network-policy.yaml](../manifests/curio/production/network-policy.yaml) の `ai-db` への許可、この文書、READMEと [curio.md](curio.md) の案内を消す
