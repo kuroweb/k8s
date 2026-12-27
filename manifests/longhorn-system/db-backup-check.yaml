@@ -101,7 +101,7 @@ spec:
                           # PVC を消したあとのボリュームにも、前の PVC 名が残る
                           if k.get("pvStatus") == "Bound":
                               volumes[f"{k.get('namespace')}/{k.get('pvcName')}"] = v
-                      backups = items("backups")
+                      backups = sorted(items("backups"), key=lambda b: b["metadata"]["creationTimestamp"])
 
                       problems = []
                       for pvc in PVCS:
