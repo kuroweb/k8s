@@ -1,6 +1,6 @@
 # AIによる本番DBの参照
 
-手元のClaude Codeから、price-monitoringとcurioの本番DBをMCPで読む。クラスタ内で [DBHub](https://github.com/bytebase/dbhub) を動かす。マニフェストは [manifests/ai-db](../manifests/ai-db) にある。
+手元のClaude Codeから、price-monitoringとcurioの本番DBをMCPで読む。クラスタ内で [DBHub](https://github.com/bytebase/dbhub) を動かす。マニフェストは [manifests/ai-db-viewer](../manifests/ai-db-viewer) にある。
 
 Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検索は [VictoriaLogs](logging.md#mcp接続)、DBの中身はこのMCPを使う。
 
@@ -29,48 +29,48 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    ```sh
    cd ~/environment/k8s-secret
    git pull
-   mkdir -p manifests/ai-db
-   cat > manifests/ai-db/kustomization.yaml <<'EOF'
+   mkdir -p manifests/ai-db-viewer
+   cat > manifests/ai-db-viewer/kustomization.yaml <<'EOF'
    apiVersion: kustomize.config.k8s.io/v1beta1
    kind: Kustomization
 
    resources:
      - secret.yaml
 
-   namespace: ai-db
+   namespace: ai-db-viewer
    EOF
-   cat > manifests/ai-db/secret.yaml <<EOF
+   cat > manifests/ai-db-viewer/secret.yaml <<EOF
    apiVersion: v1
    kind: Secret
    metadata:
-     name: ai-db-secret
+     name: ai-db-viewer-secret
    type: Opaque
    stringData:
      PRICE_MONITORING_DB_PASSWORD: "$(openssl rand -hex 32)"
      CURIO_DB_PASSWORD: "$(openssl rand -hex 32)"
    EOF
-   cat > manifests/applications/ai-db.yaml <<'EOF'
+   cat > manifests/applications/ai-db-viewer.yaml <<'EOF'
    apiVersion: argoproj.io/v1alpha1
    kind: Application
    metadata:
-     name: ai-db-secret
+     name: ai-db-viewer-secret
      namespace: argocd
    spec:
      project: default
      source:
        repoURL: git@github.com:kuroweb/k8s-secret.git
        targetRevision: HEAD
-       path: manifests/ai-db
+       path: manifests/ai-db-viewer
      destination:
        server: https://kubernetes.default.svc
-       namespace: ai-db
+       namespace: ai-db-viewer
      syncPolicy:
        automated:
          prune: false
          selfHeal: true
    EOF
-   git add manifests/ai-db manifests/applications/ai-db.yaml
-   git commit -m "feat: ai-dbのSecretを追加"
+   git add manifests/ai-db-viewer manifests/applications/ai-db-viewer.yaml
+   git commit -m "feat: ai-db-viewerのSecretを追加"
    git push
    ```
 
@@ -79,19 +79,19 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    ```sh
    cd ~/environment/k8s
    git pull
-   kubectl apply -f manifests/ai-db/namespace.yaml
+   kubectl apply -f manifests/ai-db-viewer/namespace.yaml
    cd ~/environment/k8s-secret
    git pull
-   kubectl apply -f manifests/applications/ai-db.yaml
-   kubectl get secret ai-db-secret -n ai-db
+   kubectl apply -f manifests/applications/ai-db-viewer.yaml
+   kubectl get secret ai-db-viewer-secret -n ai-db-viewer
    ```
 
-   `ai-db-secret` の `DATA` が `2` になるまで待つ
+   `ai-db-viewer-secret` の `DATA` が `2` になるまで待つ
 
 3. master-1で、price-monitoringのDBに `ai_viewer` を作る
 
    ```sh
-   PASSWORD=$(kubectl get secret ai-db-secret -n ai-db -o jsonpath='{.data.PRICE_MONITORING_DB_PASSWORD}' | base64 -d)
+   PASSWORD=$(kubectl get secret ai-db-viewer-secret -n ai-db-viewer -o jsonpath='{.data.PRICE_MONITORING_DB_PASSWORD}' | base64 -d)
    kubectl exec -i -n price-monitoring-production deploy/backend-db-deployment -- \
      sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<SQL
    CREATE USER 'ai_viewer'@'%' IDENTIFIED BY '${PASSWORD:?}';
@@ -106,7 +106,7 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 4. master-1で、curioのDBに `ai_viewer` を作る
 
    ```sh
-   PASSWORD=$(kubectl get secret ai-db-secret -n ai-db -o jsonpath='{.data.CURIO_DB_PASSWORD}' | base64 -d)
+   PASSWORD=$(kubectl get secret ai-db-viewer-secret -n ai-db-viewer -o jsonpath='{.data.CURIO_DB_PASSWORD}' | base64 -d)
    kubectl exec -i -n curio-production deploy/db-deployment -- \
      psql -U curio -d curio_production -v ON_ERROR_STOP=1 -1 <<SQL
    -- 失敗したSQLはパスワードごとログに残り、VictoriaLogsに送られるため止める
@@ -127,13 +127,13 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 
    ```sh
    cd ~/environment/k8s
-   kubectl apply -f manifests/applications/ai-db.yaml
+   kubectl apply -f manifests/applications/ai-db-viewer.yaml
    ```
 
 6. MacでClaude Codeに登録する
 
    ```sh
-   claude mcp add --scope user --transport http ai-db https://ai-db.kuroweb.net/mcp
+   claude mcp add --scope user --transport http ai-db-viewer https://ai-db-viewer.kuroweb.net/mcp
    ```
 
 ## 動作確認
@@ -141,11 +141,11 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 1. master-1で、Applicationが2つとも `Synced` / `Healthy`、Podが `Running`、Certificateが `READY: True` になっている
 
    ```sh
-   kubectl get application ai-db ai-db-secret -n argocd
-   kubectl get pods,certificate -n ai-db
+   kubectl get application ai-db-viewer ai-db-viewer-secret -n argocd
+   kubectl get pods,certificate -n ai-db-viewer
    ```
 
-2. Macで、`ai-db` が `Connected` になる
+2. Macで、`ai-db-viewer` が `Connected` になる
 
    ```sh
    claude mcp list
@@ -153,21 +153,21 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
 
    DBへの接続はクエリを実行するときに行うため、DBに接続できない状態でも `Connected` になる
 
-3. Claude Codeに「ai-dbで、price-monitoringとcurioの本番DBのテーブル一覧と、それぞれ1テーブルの件数を見て」と頼むと、両方の結果が返る
+3. Claude Codeに「ai-db-viewerで、price-monitoringとcurioの本番DBのテーブル一覧と、それぞれ1テーブルの件数を見て」と頼むと、両方の結果が返る
 
 ## 削除手順
 
 1. Macで登録を消す
 
    ```sh
-   claude mcp remove --scope user ai-db
+   claude mcp remove --scope user ai-db-viewer
    ```
 
 2. master-1でApplicationとリソースを消す
 
    ```sh
-   kubectl delete application ai-db ai-db-secret -n argocd
-   kubectl delete namespace ai-db
+   kubectl delete application ai-db-viewer ai-db-viewer-secret -n argocd
+   kubectl delete namespace ai-db-viewer
    ```
 
 3. master-1で、両方のDBから `ai_viewer` を消す
@@ -185,5 +185,5 @@ Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検
    SQL
    ```
 
-4. k8s-secretから `manifests/ai-db` と `manifests/applications/ai-db.yaml` を消す
-5. このリポジトリから `manifests/ai-db`、`manifests/applications/ai-db.yaml`、[network-policy.yaml](../manifests/curio/production/network-policy.yaml) の `ai-db` への許可、この文書、READMEと [curio.md](curio.md) の案内を消す
+4. k8s-secretから `manifests/ai-db-viewer` と `manifests/applications/ai-db-viewer.yaml` を消す
+5. このリポジトリから `manifests/ai-db-viewer`、`manifests/applications/ai-db-viewer.yaml`、[network-policy.yaml](../manifests/curio/production/network-policy.yaml) の `ai-db-viewer` への許可、この文書、READMEと [curio.md](curio.md) の案内を消す
