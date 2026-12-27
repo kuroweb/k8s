@@ -54,6 +54,7 @@ graph LR
    | `backend-secret` | `SECRET_KEY_BASE` | Railsの秘密鍵。`openssl rand -hex 64` で作る |
    | `backend-secret` | `DB_PASSWORD` | DBのパスワード。`openssl rand -hex 32` で作る。接続先のURLに埋め込むので、英数字だけにする |
    | `worker-secret` | `DYNAMIC_PROXY_LIST_URL` | プロキシの一覧のURL |
+   | `worker-secret` | `CLAUDE_CODE_OAUTH_TOKEN` | 任意。「今日」の紙面を組むClaude Codeのトークン。`claude setup-token` で発行する。有効期間は1年。なければ「今日」は新着順になる |
 
 3. curioのCDを動かし、イメージのpushとタグの更新が終わるのを待つ。確認: `manifests/curio/production/kustomization.yaml` の `newTag` が2つともSHAになっている
 4. Applicationを作る
@@ -106,6 +107,7 @@ Jobが失敗すると、api、worker、frontendは前のイメージのまま動
 
 ## 設定を変えるときの注意
 
+- Secretの値を足すか変えても、動いているPodの環境変数は変わらない。反映した後に、使っているDeploymentを再起動する。`worker-secret` なら `kubectl rollout restart deployment/worker-deployment -n curio-production` を実行する
 - `DB_PASSWORD` をSecretで変えても、作成済みのDBのパスワードは変わらない。先にDBで `ALTER USER` を実行する
 - Applicationは `prune: true` なので、マニフェストから消したリソースはクラスタからも消える。namespace、DB、PVC、NetworkPolicyは `Prune=false` で残す
 - Applicationを削除すると、管理下のリソースも消える。namespaceとPVCは `Delete=false` で残るので、DBのデータは消えない。どちらも手で消さない
