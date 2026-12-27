@@ -1,12 +1,12 @@
 # 本番DBのバックアップ
 
-本番DBのLonghornボリュームを、毎日pve-2のSSDへNFSでバックアップする。取れていないときはDiscordに知らせる。
+本番DBのLonghornボリュームを、毎日pve-2のSSDへNFSでバックアップする。結果は毎朝Discordに知らせる。
 
 pve-2側の構築は [バックアップ構築](https://github.com/kuroweb/infra/blob/master/docs/setup/backup.md)、復元は [本番DBの復元](https://github.com/kuroweb/infra/blob/master/docs/operations/db-restore.md) を参照。
 
 - [構成](#構成)
 - [導入](#導入)
-- [失敗の通知](#失敗の通知)
+- [結果の通知](#結果の通知)
 - [設定を変えるときの注意](#設定を変えるときの注意)
 
 ## 構成
@@ -22,7 +22,7 @@ pve-2側の構築は [バックアップ構築](https://github.com/kuroweb/infra
 
 pve-2のNFSにworkerから接続できるようになってから行う。
 
-1. k8s-secretに次のSecretを置き、`longhorn-system` に反映する
+1. k8s-secretに次のSecretを置き、master-1でk8s-secretの `manifests/applications/longhorn-config.yaml` を `kubectl apply -f` する。適用は初回だけで、以後はApplication `longhorn-config-secret` が反映する
 
    | Secret | キー | 内容 |
    | --- | --- | --- |
@@ -54,19 +54,29 @@ pve-2のNFSにworkerから接続できるようになってから行う。
    kubectl -n longhorn-system delete job db-backup-check-manual
    ```
 
-   `ok` と表示される。3:00より前に動かすと、バックアップがないという通知がDiscordに届くので、通知の確認に使える
+   Discordに `✅` で始まる通知が届く
 
-## 失敗の通知
+## 結果の通知
 
-`db-backup-check` は、対象のPVCごとに直近のバックアップが24時間以内にあるかを確かめ、なければ通知する。問題がない日は何も送らない。
+`db-backup-check` は、対象のPVCごとに直近のバックアップが24時間以内にあるかを確かめ、毎日6:00に結果を1通送る。
 
-| 起きたこと | 通知 |
+| 先頭 | 意味 |
 | --- | --- |
-| バックアップが失敗した | 届く。Longhornのエラーを添える |
-| バックアップが取られなかった（ジョブが動かない、PVCのラベルが外れた、ボリュームがデタッチされている） | 届く |
-| NFSに接続できない | 届く。3:00に失敗し、6:00にも接続できなければその旨を添える |
-| クラスタの停止、`db-backup-check` 自体の停止、クラスタからDiscordへの通信の失敗 | 届かない |
-| バックアップ先のデータの破損 | 届かない。復元の練習で確かめる |
+| `✅` | 3つとも取れている。PVCごとの取得時刻を1行で示す |
+| `🚨` | 取れていないPVCがあるか、状態を確認できない。PVCごとに理由を示す |
+| 通知が来ない | クラスタか `db-backup-check` が止まっているか、Discordに送れていない |
+
+通知が来ないことを知らせる仕組みはない。来ていないことには人が気づき、クラスタと `db-backup-check` のJobを確かめる。
+
+検知できる範囲は次のとおり。
+
+| 起きたこと | 気づき方 |
+| --- | --- |
+| バックアップが失敗した | `🚨` が届く。Longhornのエラーを添える |
+| バックアップが取られなかった（ジョブが動かない、PVCのラベルが外れた、ボリュームがデタッチされている） | `🚨` が届く |
+| NFSに接続できない | `🚨` が届く。3:00に失敗し、6:00にも接続できなければその旨を添える |
+| クラスタの停止、`db-backup-check` 自体の停止、Discordへの送信の失敗、Secretの誤り | 通知が来ないことに、人が気づく |
+| バックアップ先のデータの破損 | 気づけない（`✅` が届く）。復元の練習で確かめる |
 
 RecurringJobのJobは、ボリュームのバックアップが失敗しても `Complete` になる。成否はJobではなく `backups.longhorn.io` の `STATE` で見る。
 

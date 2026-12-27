@@ -1,4 +1,4 @@
-# 本番 DB の直近のバックアップが 24 時間以内にあるかを毎朝確かめ、なければ Discord に知らせる
+# 本番 DB の直近のバックアップが 24 時間以内にあるかを毎朝確かめ、結果を Discord に知らせる
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -93,7 +93,7 @@ spec:
                   def parse(value):
                       return datetime.fromisoformat(value) if value else None
 
-                  def find_problems():
+                  def check():
                       since = datetime.now(timezone.utc) - timedelta(hours=24)
                       volumes = {}
                       for v in items("volumes"):
@@ -103,6 +103,7 @@ spec:
                               volumes[f"{k.get('namespace')}/{k.get('pvcName')}"] = v
                       backups = sorted(items("backups"), key=lambda b: b["metadata"]["creationTimestamp"])
 
+                      taken = []
                       problems = []
                       for pvc in PVCS:
                           v = volumes.get(pvc)
@@ -110,9 +111,11 @@ spec:
                               problems.append(f"{pvc}: Longhorn のボリュームが見つからない")
                               continue
                           last = parse(v["status"].get("lastBackupAt"))
-                          if last and last > since:
-                              continue
                           shown = f"{last.astimezone(JST):%Y-%m-%d %H:%M}" if last else "なし"
+                          if last and last > since:
+                              name = pvc.replace("-production/", "/").removesuffix("-storage")
+                              taken.append(f"{name} {last.astimezone(JST):%m-%d %H:%M}")
+                              continue
                           errors = [
                               b["status"].get("error") or b["status"]["state"]
                               for b in backups
@@ -127,18 +130,17 @@ spec:
                               if t["metadata"]["name"] == "default" and not t["status"].get("available"):
                                   messages = [c.get("message", "") for c in t["status"].get("conditions") or []]
                                   problems.append(f"バックアップ先に接続できない: {' '.join(messages)[:300]}")
-                      return problems
+                      return taken, problems
 
                   try:
-                      problems = find_problems()
+                      taken, problems = check()
                   except Exception as e:
                       problems = [f"バックアップの状態を確認できない: {e!r}"[:300]]
 
-                  if not problems:
-                      print("ok")
-                      raise SystemExit
-
-                  content = "\n".join(["本番 DB のバックアップに問題があります", *(f"- {p}" for p in problems)])
+                  if problems:
+                      content = "\n".join(["🚨 **本番 DB のバックアップに問題があります**", *(f"- {p}" for p in problems)])
+                  else:
+                      content = f"✅ 本番 DB のバックアップ完了: {'、'.join(taken)}"
                   print(content)
                   req = urllib.request.Request(
                       os.environ["DISCORD_WEBHOOK_URL"],
