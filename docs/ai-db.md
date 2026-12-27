@@ -1,0 +1,189 @@
+# AIによる本番DBの参照
+
+手元のClaude Codeから、price-monitoringとcurioの本番DBをMCPで読む。クラスタ内で [DBHub](https://github.com/bytebase/dbhub) を動かす。マニフェストは [manifests/ai-db](../manifests/ai-db) にある。
+
+Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検索は [VictoriaLogs](logging.md#mcp接続)、DBの中身はこのMCPを使う。
+
+- [できること](#できること)
+- [導入](#導入)
+- [動作確認](#動作確認)
+- [やめ方](#やめ方)
+
+## できること
+
+| DB | 接続先 | ツール |
+| --- | --- | --- |
+| price-monitoringの `backend_production`（MySQL 8.0） | `backend-db-service.price-monitoring-production.svc:3306` | `execute_sql_price_monitoring`、`search_objects_price_monitoring` |
+| curioの `curio_production`（PostgreSQL 18） | `db-service.curio-production.svc:5432` | `execute_sql_curio`、`search_objects_curio` |
+
+`execute_sql_*` はSELECTなどの参照のSQLを実行し、`search_objects_*` はテーブルや列を調べる。1クエリは10秒、結果は1,000行までで打ち切る。
+
+書き込みとDDLは、DBHubの `readonly` と、DBのユーザー `ai_viewer` の権限の両方で拒否する。auth-providerのDBには、パスワードのハッシュとOAuthのトークンがあるためつながない。
+
+接続はHTTPS Ingress（内部ネットワークのみ・認証なし）。公開するパスは `/mcp` だけ。認証がないため、内部ネットワーク上の端末からは誰でも2つのDBの全テーブルを読める。読んだ内容はAIモデルの提供元へ送信される。
+
+## 導入
+
+1. Macで、k8s-secretにSecretと、それを反映するApplicationを置く。パスワードはここで作り、画面には出さない
+
+   ```sh
+   cd ~/environment/k8s-secret
+   git pull
+   mkdir -p manifests/ai-db
+   cat > manifests/ai-db/kustomization.yaml <<'EOF'
+   apiVersion: kustomize.config.k8s.io/v1beta1
+   kind: Kustomization
+
+   resources:
+     - secret.yaml
+
+   namespace: ai-db
+   EOF
+   cat > manifests/ai-db/secret.yaml <<EOF
+   apiVersion: v1
+   kind: Secret
+   metadata:
+     name: ai-db-secret
+   type: Opaque
+   stringData:
+     PRICE_MONITORING_DB_PASSWORD: "$(openssl rand -hex 32)"
+     CURIO_DB_PASSWORD: "$(openssl rand -hex 32)"
+   EOF
+   cat > manifests/applications/ai-db.yaml <<'EOF'
+   apiVersion: argoproj.io/v1alpha1
+   kind: Application
+   metadata:
+     name: ai-db-secret
+     namespace: argocd
+   spec:
+     project: default
+     source:
+       repoURL: git@github.com:kuroweb/k8s-secret.git
+       targetRevision: HEAD
+       path: manifests/ai-db
+     destination:
+       server: https://kubernetes.default.svc
+       namespace: ai-db
+     syncPolicy:
+       automated:
+         prune: false
+         selfHeal: true
+   EOF
+   git add manifests/ai-db manifests/applications/ai-db.yaml
+   git commit -m "feat: ai-dbのSecretを追加"
+   git push
+   ```
+
+2. master-1でnamespaceを作り、Secretを反映する
+
+   ```sh
+   cd ~/environment/k8s
+   git pull
+   kubectl apply -f manifests/ai-db/namespace.yaml
+   cd ~/environment/k8s-secret
+   git pull
+   kubectl apply -f manifests/applications/ai-db.yaml
+   kubectl get secret ai-db-secret -n ai-db
+   ```
+
+   `ai-db-secret` の `DATA` が `2` になるまで待つ
+
+3. master-1で、price-monitoringのDBに `ai_viewer` を作る
+
+   ```sh
+   PASSWORD=$(kubectl get secret ai-db-secret -n ai-db -o jsonpath='{.data.PRICE_MONITORING_DB_PASSWORD}' | base64 -d)
+   kubectl exec -i -n price-monitoring-production deploy/backend-db-deployment -- \
+     sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<SQL
+   CREATE USER 'ai_viewer'@'%' IDENTIFIED BY '${PASSWORD:?}';
+   GRANT SELECT ON backend_production.* TO 'ai_viewer'@'%';
+   SHOW GRANTS FOR 'ai_viewer'@'%';
+   SQL
+   unset PASSWORD
+   ```
+
+   `USAGE` と、`backend_production` への `SELECT` だけが表示される
+
+4. master-1で、curioのDBに `ai_viewer` を作る
+
+   ```sh
+   PASSWORD=$(kubectl get secret ai-db-secret -n ai-db -o jsonpath='{.data.CURIO_DB_PASSWORD}' | base64 -d)
+   kubectl exec -i -n curio-production deploy/db-deployment -- \
+     psql -U curio -d curio_production -v ON_ERROR_STOP=1 -1 <<SQL
+   -- 失敗したSQLはパスワードごとログに残り、VictoriaLogsに送られるため止める
+   SET LOCAL log_min_error_statement = panic;
+   CREATE ROLE ai_viewer LOGIN PASSWORD '${PASSWORD:?}';
+   -- 既定では、どのユーザーも一時テーブルを作れる
+   REVOKE TEMPORARY ON DATABASE curio_production FROM PUBLIC;
+   GRANT SELECT ON ALL TABLES IN SCHEMA public TO ai_viewer;
+   -- 後からマイグレーションで増えるテーブルも読めるようにする
+   ALTER DEFAULT PRIVILEGES FOR ROLE curio IN SCHEMA public GRANT SELECT ON TABLES TO ai_viewer;
+   SQL
+   unset PASSWORD
+   ```
+
+   最後に `ALTER DEFAULT PRIVILEGES` が表示される。途中で失敗したときは何も変わらない
+
+5. master-1でApplicationを作る
+
+   ```sh
+   cd ~/environment/k8s
+   kubectl apply -f manifests/applications/ai-db.yaml
+   ```
+
+6. MacでClaude Codeに登録する
+
+   ```sh
+   claude mcp add --scope user --transport http ai-db https://ai-db.kuroweb.net/mcp
+   ```
+
+## 動作確認
+
+1. master-1で、Applicationが2つとも `Synced` / `Healthy`、Podが `Running`、Certificateが `READY: True` になっている
+
+   ```sh
+   kubectl get application ai-db ai-db-secret -n argocd
+   kubectl get pods,certificate -n ai-db
+   ```
+
+2. Macで、`ai-db` が `Connected` になる
+
+   ```sh
+   claude mcp list
+   ```
+
+   DBにはクエリのたびに必要なら接続するので、DBに届かなくても `Connected` になる
+
+3. Claude Codeに「ai-dbで、price-monitoringとcurioの本番DBのテーブル一覧と、それぞれ1テーブルの件数を見て」と頼み、両方の結果が返る
+
+## やめ方
+
+1. Macで登録を消す
+
+   ```sh
+   claude mcp remove --scope user ai-db
+   ```
+
+2. master-1でApplicationとリソースを消す
+
+   ```sh
+   kubectl delete application ai-db ai-db-secret -n argocd
+   kubectl delete namespace ai-db
+   ```
+
+3. master-1で、両方のDBから `ai_viewer` を消す
+
+   ```sh
+   kubectl exec -i -n price-monitoring-production deploy/backend-db-deployment -- \
+     sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<'SQL'
+   DROP USER 'ai_viewer'@'%';
+   SQL
+   kubectl exec -i -n curio-production deploy/db-deployment -- \
+     psql -U curio -d curio_production -v ON_ERROR_STOP=1 -1 <<'SQL'
+   DROP OWNED BY ai_viewer;
+   DROP ROLE ai_viewer;
+   GRANT TEMPORARY ON DATABASE curio_production TO PUBLIC;
+   SQL
+   ```
+
+4. k8s-secretから `manifests/ai-db` と `manifests/applications/ai-db.yaml` を消す
+5. `manifests/curio/production/network-policy.yaml` から、namespace `ai-db` の許可を消す

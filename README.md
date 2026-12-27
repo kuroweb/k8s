@@ -15,6 +15,7 @@
 - curioの導入・リリース・障害時の対応は [curioの運用手順](docs/curio.md) を参照
 - 本番DBのバックアップと結果の通知は [本番DBのバックアップ](docs/db-backup.md) を参照
 - AIからproductionの状態を参照するMCPの導入は [AI viewerの運用手順](docs/ai-viewer.md) を参照
+- AIから本番DBを読むMCPの導入は [AI DBの運用手順](docs/ai-db.md) を参照
 
 ## Nodes
 
@@ -82,6 +83,7 @@ graph
 | Argo CD | https://argocd.kuroweb.net |
 | VictoriaLogs | https://victoria-logs.kuroweb.net/select/vmui/ |
 | AI viewer（MCP） | https://ai-viewer.kuroweb.net/mcp |
+| AI DB（MCP） | https://ai-db.kuroweb.net/mcp |
 | price-monitoring → Frontend | https://price-monitoring.kuroweb.net |
 | price-monitoring → Backend API | https://price-monitoring.kuroweb.net/api |
 | price-monitoring → Sidekiq管理画面 | https://price-monitoring.kuroweb.net/sidekiq |
