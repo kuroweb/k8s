@@ -31,7 +31,7 @@ graph LR
 | --- | --- |
 | URL | https://curio.kuroweb.net （内部ネットワークのみ・認証なし） |
 | イメージ | `curio-backend-production`（api、worker、backend-migrate）と `curio-frontend-production`。タグはcurioのコミットのSHA |
-| DB | `postgres:18.7-trixie` のDeployment 1台。Longhorn PVC 10 GiB。クラスタ外へのバックアップはない |
+| DB | `postgres:18.7-trixie` のDeployment 1台。Longhorn PVC 10 GiB。毎日3:00にクラスタ外へバックアップする（[本番DBのバックアップ](db-backup.md)） |
 | DBへの接続 | NetworkPolicyでapi、worker、backend-migrateのPodだけに限る |
 | Service | すべてClusterIP。外からはIngressだけを通る |
 
