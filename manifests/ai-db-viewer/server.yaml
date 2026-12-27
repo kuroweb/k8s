@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-db-viewer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-db-viewer
+  template:
+    metadata:
+      labels:
+        app: ai-db-viewer
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # イメージの既定は root のため、同梱の node ユーザーを指定する
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dbhub
+          image: bytebase/dbhub:2.9.0
+          args:
+            - --transport=http
+            - --port=8080
+            - --config=/etc/dbhub/dbhub.toml
+            - --allowed-hosts=ai-db-viewer.kuroweb.net
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PRICE_MONITORING_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ai-db-viewer-secret
+                  key: PRICE_MONITORING_DB_PASSWORD
+            - name: CURIO_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ai-db-viewer-secret
+                  key: CURIO_DB_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dbhub
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: ai-db-viewer
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-db-viewer
+spec:
+  selector:
+    app: ai-db-viewer
+  type: ClusterIP
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: http
