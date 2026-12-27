@@ -16,6 +16,8 @@ spec:
         defaultSettings:
           defaultDataPath: "/storage-1"
           defaultReplicaCount: '{"v1":"3","v2":"3"}'
+        defaultBackupStore:
+          backupTarget: nfs://192.168.0.60:/srv/backup-ssd/longhorn
         service:
           ui:
             type: LoadBalancer
