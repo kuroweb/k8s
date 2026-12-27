@@ -28,7 +28,8 @@ spec:
               cpu: "100m"
               memory: "384Mi"
             limits:
-              memory: "768Mi"
+              # Rails と画像の縮小の最大約470MiB に、紙面を組む間だけ動く Claude Code の約160MB が重なっても余裕を残す
+              memory: "1Gi"
           env:
             - name: APP_HOST
               value: curio.kuroweb.net
@@ -49,3 +50,10 @@ spec:
                 secretKeyRef:
                   name: worker-secret
                   key: DYNAMIC_PROXY_LIST_URL
+            # 登録するまでは LLM を呼ばず、「今日」は新着順になる
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: worker-secret
+                  key: CLAUDE_CODE_OAUTH_TOKEN
+                  optional: true
