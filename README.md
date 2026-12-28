@@ -3,43 +3,21 @@
 自宅k8sサーバのマニフェスト管理用リポジトリ
 
 - [Setup](#setup)
-- [Nodes](#nodes)
 - [IP allocation (MetalLB)](#ip-allocation-metallb)
-- [Applications](#applications)
 - [Secrets](#secrets)
 
 ## Setup
 
-- クラスタの構築とアプリケーションの導入手順は [infra リポジトリ](https://github.com/kuroweb/infra/blob/master/docs/setup/index.md) を参照
-- 点検、復旧、停止、削除の手順は [infra リポジトリの運用手順](https://github.com/kuroweb/infra/blob/master/docs/operations/index.md) を参照
-- productionのログ収集・検索の構成は [ログ収集とAIによる調査](docs/logging.md) を参照
-- curioの構成とリリースの流れは [curioの運用](docs/curio.md) を参照
-- curioとprice-monitoringを外部から使う経路の設定を変えるときの注意は [外部からの利用](docs/cloudflared.md) を参照
-- 本番DBのバックアップと結果の通知は [本番DBのバックアップ](docs/db-backup.md) を参照
-- AIからproductionのPodやリリースの状態を参照するMCPは [ai-k8s-viewer](docs/ai-k8s-viewer.md) を参照
-- AIからproductionの過去のログを検索するMCPは [ai-logs-viewer](docs/ai-logs-viewer.md) を参照
-- AIから本番DBを読むMCPは [ai-db-viewer](docs/ai-db-viewer.md) を参照
+構成と手順は、infraリポジトリの [構築手順](https://github.com/kuroweb/infra/blob/master/docs/setup/index.md) と [運用手順](https://github.com/kuroweb/infra/blob/master/docs/operations/index.md) にある。
 
-## Nodes
+マニフェストの設定を変えるときの注意は、次の文書にある。
 
-```mermaid
-graph
-  direction LR
-
-  subgraph k8s[" "]
-    subgraph control["Control Node"]
-      master-1
-    end
-
-    subgraph worker["Worker Node"]
-      worker-1
-      worker-2
-      worker-3
-    end
-  end
-
-  control-->worker
-```
+- `manifests/ai-db-viewer`: [AIによる本番DBの参照](docs/ai-db-viewer.md)
+- `manifests/ai-k8s-viewer`: [AIによるproductionの参照](docs/ai-k8s-viewer.md)
+- `manifests/cloudflared`、ingress-nginxのIPとService名: [外部からの利用](docs/cloudflared.md)
+- `manifests/curio`: [curioの運用](docs/curio.md)
+- `manifests/longhorn-system`、Longhornの版、本番DBのイメージとPVC: [本番DBのバックアップ](docs/db-backup.md)
+- `manifests/ai-logs-viewer`、Fluent Bit、VictoriaLogs: [ログ収集とAIによる調査](docs/logging.md)
 
 ## IP allocation (MetalLB)
 
@@ -75,24 +53,6 @@ graph
 | 10.15.100.236 | price-monitoring-integration | auth-provider-redis-service |
 | 10.15.200.200 | price-monitoring-integration | backend-batch-3-service |
 | 10.15.200.201 | price-monitoring-production | auth-provider-redis-service |
-
-## Applications
-
-| Application | URL |
-| -- | -- |
-| Longhorn | https://longhorn.kuroweb.net |
-| docker-registry | https://docker-registry.kuroweb.net |
-| Portainer | https://portainer.kuroweb.net |
-| Argo CD | https://argocd.kuroweb.net |
-| VictoriaLogs | https://victoria-logs.kuroweb.net/select/vmui/ |
-| ai-k8s-viewer（MCP） | https://ai-k8s-viewer.kuroweb.net/mcp |
-| ai-logs-viewer（MCP） | https://ai-logs-viewer.kuroweb.net/mcp |
-| ai-db-viewer（MCP） | https://ai-db-viewer.kuroweb.net/mcp |
-| price-monitoring → Frontend | https://price-monitoring.kuroweb.net |
-| price-monitoring → Backend API | https://price-monitoring.kuroweb.net/api |
-| price-monitoring → Sidekiq管理画面 | https://price-monitoring.kuroweb.net/sidekiq |
-| price-monitoring → Auth Provider | https://auth-provider.kuroweb.net |
-| curio | https://curio.kuroweb.net |
 
 ## Secrets
 
