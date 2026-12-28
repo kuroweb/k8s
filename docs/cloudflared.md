@@ -39,6 +39,8 @@ flowchart LR
 
 curioと、price-monitoringのAPIと `/sidekiq` にはアプリ側の認証がなく、Accessが唯一の認証になる。JWTの検証があるため、Accessの設定が外れても素通しにはならない。
 
+内部ネットワークの端末は、ingress-nginx（10.15.100.220）や、price-monitoringとauth-providerのLoadBalancerのIPへ直接つなぐと、Accessを通らない。
+
 `backend` はログインなどのときに、Podの中から `https://auth-provider.kuroweb.net` を呼ぶ。公開DNSのとおりCloudflareへ送るとAccessに止められるため、`hostAliases` が要る。
 
 ## 設定を変えるときの注意

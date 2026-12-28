@@ -12,7 +12,7 @@ curioのproductionを、Argo CDのApplication `curio-production` で動かす。
 
 ```mermaid
 graph LR
-  browser["ブラウザ"] --> ingress["Ingress<br/>HTTPS"]
+  browser["ブラウザ"] --> access["Cloudflare Access"] --> cloudflared["cloudflared"] --> ingress["Ingress<br/>HTTPS"]
   subgraph ns["curio-production"]
     frontend["frontend"]
     api["api"]
@@ -29,7 +29,7 @@ graph LR
 
 | 項目 | 設定 |
 | --- | --- |
-| URL | https://curio.kuroweb.net （内部ネットワークのみ・認証なし） |
+| URL | https://curio.kuroweb.net （Cloudflare Accessのログインが要る。curio自体の認証はなく、内部ネットワークからIngressへ直接つなぐとログインなしで使える。[外部からの利用](cloudflared.md)） |
 | イメージ | `curio-backend-production`（api、worker、backend-migrate）と `curio-frontend-production`。タグはcurioのコミットのSHA |
 | DB | `postgres:18.7-trixie` のDeployment 1台。Longhorn PVC 10 GiB。毎日3:00にクラスタ外へバックアップする（[本番DBのバックアップ](db-backup.md)） |
 | DBへの接続 | NetworkPolicyでapi、worker、backend-migrateのPodと、AIが本番DBを読む `ai-db-viewer` のPod（[AIによる本番DBの参照](ai-db-viewer.md)）だけに限る |
