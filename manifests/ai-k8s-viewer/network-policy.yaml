@@ -2,12 +2,12 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: ai-viewer
-  namespace: ai-viewer
+  name: ai-k8s-viewer
+  namespace: ai-k8s-viewer
 spec:
   podSelector:
     matchLabels:
-      app: ai-viewer
+      app: ai-k8s-viewer
   policyTypes:
     - Ingress
   ingress:
