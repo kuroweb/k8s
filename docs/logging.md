@@ -84,7 +84,7 @@ graph LR
 
 [VictoriaLogs](https://victoria-logs.kuroweb.net/select/vmui/) を開く。DNSと接続経路は、Longhornなどと同じIngress（10.15.100.220）を使う。
 
-`victoria-logs.kuroweb.net` はプライベートIPに解決され、内部ネットワークからのみ到達できる。他のIngressと同様に認証は設けていない。
+`victoria-logs.kuroweb.net` はプライベートIPに解決され、内部ネットワークからのみ到達できる。認証は設けていない。
 
 TLS証明書は既存の `tls-cluster-issuer` で発行する。Ingressで公開する範囲は次のとおり。
 

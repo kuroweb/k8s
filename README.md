@@ -13,6 +13,7 @@
 - クラスタの構築とアプリケーションの導入手順は [infra リポジトリ](https://github.com/kuroweb/infra/blob/master/docs/setup/index.md) を参照
 - productionのログ収集・検索は [ログ基盤の運用手順](docs/logging.md) を参照
 - curioの導入・リリース・障害時の対応は [curioの運用手順](docs/curio.md) を参照
+- curioとprice-monitoringを外部から使う経路とログインは [外部からの利用](docs/cloudflared.md) を参照
 - 本番DBのバックアップと結果の通知は [本番DBのバックアップ](docs/db-backup.md) を参照
 - AIからproductionのPodやリリースの状態を参照するMCPの導入は [ai-k8s-viewerの運用手順](docs/ai-k8s-viewer.md) を参照
 - AIからproductionの過去のログを検索するMCPの導入は [ai-logs-viewerの運用手順](docs/ai-logs-viewer.md) を参照
