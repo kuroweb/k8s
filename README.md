@@ -11,11 +11,12 @@
 ## Setup
 
 - クラスタの構築とアプリケーションの導入手順は [infra リポジトリ](https://github.com/kuroweb/infra/blob/master/docs/setup/index.md) を参照
-- productionのログ収集・検索とAI接続は [ログ基盤の運用手順](docs/logging.md) を参照
+- productionのログ収集・検索は [ログ基盤の運用手順](docs/logging.md) を参照
 - curioの導入・リリース・障害時の対応は [curioの運用手順](docs/curio.md) を参照
 - 本番DBのバックアップと結果の通知は [本番DBのバックアップ](docs/db-backup.md) を参照
-- AIからproductionの状態を参照するMCPの導入は [AI viewerの運用手順](docs/ai-viewer.md) を参照
-- AIから本番DBを読むMCPの導入は [AI DB viewerの運用手順](docs/ai-db-viewer.md) を参照
+- AIからproductionのPodやリリースの状態を参照するMCPの導入は [ai-k8s-viewerの運用手順](docs/ai-k8s-viewer.md) を参照
+- AIからproductionの過去のログを検索するMCPの導入は [ai-logs-viewerの運用手順](docs/ai-logs-viewer.md) を参照
+- AIから本番DBを読むMCPの導入は [ai-db-viewerの運用手順](docs/ai-db-viewer.md) を参照
 
 ## Nodes
 
@@ -82,8 +83,9 @@ graph
 | Portainer | https://portainer.kuroweb.net |
 | Argo CD | https://argocd.kuroweb.net |
 | VictoriaLogs | https://victoria-logs.kuroweb.net/select/vmui/ |
-| AI viewer（MCP） | https://ai-viewer.kuroweb.net/mcp |
-| AI DB viewer（MCP） | https://ai-db-viewer.kuroweb.net/mcp |
+| ai-k8s-viewer（MCP） | https://ai-k8s-viewer.kuroweb.net/mcp |
+| ai-logs-viewer（MCP） | https://ai-logs-viewer.kuroweb.net/mcp |
+| ai-db-viewer（MCP） | https://ai-db-viewer.kuroweb.net/mcp |
 | price-monitoring → Frontend | https://price-monitoring.kuroweb.net |
 | price-monitoring → Backend API | https://price-monitoring.kuroweb.net/api |
 | price-monitoring → Sidekiq管理画面 | https://price-monitoring.kuroweb.net/sidekiq |

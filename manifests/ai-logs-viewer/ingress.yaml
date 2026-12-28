@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-logs-viewer
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - ai-logs-viewer.kuroweb.net
+      secretName: ai-logs-viewer-ingress-cert
+  rules:
+    - host: ai-logs-viewer.kuroweb.net
+      http:
+        paths:
+          - path: /mcp
+            pathType: Exact
+            backend:
+              service:
+                name: ai-logs-viewer
+                port:
+                  name: http
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ai-logs-viewer-ingress-cert
+spec:
+  secretName: ai-logs-viewer-ingress-cert
+  issuerRef:
+    name: tls-cluster-issuer
+    kind: ClusterIssuer
+  commonName: ai-logs-viewer.kuroweb.net
+  dnsNames:
+    - ai-logs-viewer.kuroweb.net
+  renewBefore: 720h
+  duration: 2160h

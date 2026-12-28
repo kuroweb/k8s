@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-logs-viewer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-logs-viewer
+  template:
+    metadata:
+      labels:
+        app: ai-logs-viewer
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # イメージの USER が名前指定で、runAsNonRoot の検査を通らないため、同梱の mcp ユーザーを番号で指定する
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp-victorialogs
+          image: ghcr.io/victoriametrics/mcp-victorialogs:v1.12.0
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: VL_INSTANCE_ENTRYPOINT
+              value: http://victoria-logs.logging.svc:9428
+            - name: MCP_SERVER_MODE
+              value: http
+            - name: MCP_LISTEN_ADDR
+              value: 0.0.0.0:8080
+            # 既定では、Pod が作り直されると接続中のクライアントのセッションが無効になる
+            - name: MCP_STATELESS
+              value: "true"
+            - name: MCP_DISABLED_TOOLS
+              value: flags
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health/liveness
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # /tmp に書けないと、同梱の文書の索引を使えず、起動のたびにメモリ上で作り直す
+        - name: tmp
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-logs-viewer
+spec:
+  selector:
+    app: ai-logs-viewer
+  type: ClusterIP
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: http

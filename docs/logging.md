@@ -29,16 +29,21 @@ graph LR
     pvc[("Longhorn PVC<br/>20 GiB")]
   end
 
+  subgraph ailogs["ai-logs-viewer"]
+    mcp["mcp-victorialogs"]
+  end
+
   ingress["Ingress<br/>HTTPS<br/>/select のみ"]
+  mcpingress["Ingress<br/>HTTPS<br/>/mcp のみ"]
   browser["ブラウザ"]
-  ai["AIクライアント<br/>mcp-victorialogs"]
+  ai["AIクライアント"]
 
   app -- "/var/log/containers" --> fb
   curioapp -- "/var/log/containers" --> fb
   fb -- "HTTP :9428" --> vl
   vl --> pvc
   browser --> ingress --> vl
-  ai --> ingress
+  ai --> mcpingress --> mcp -- "HTTP :9428" --> vl
 ```
 
 | 項目 | 設定 |
@@ -112,46 +117,7 @@ request_idで調べるときは、そのIDを本文から全文検索し、同�
 
 ## MCP接続
 
-手元の端末から、Ingress経由で公式の [mcp-victorialogs](https://github.com/VictoriaMetrics/mcp-victorialogs) を使う。
-
-| 環境変数 | 値 |
-| --- | --- |
-| `VL_INSTANCE_ENTRYPOINT` | `https://victoria-logs.kuroweb.net` |
-| `MCP_DISABLED_TOOLS` | `flags`（`/flags` はIngressで公開していないため） |
-
-1. 公式のリリースから、バージョンを固定してバイナリを `~/.local/bin` に置く（Apple Silicon Macの例）
-
-   ```sh
-   v=v1.10.0
-   cd "$(mktemp -d)"
-   curl -fsSLO https://github.com/VictoriaMetrics/mcp-victorialogs/releases/download/$v/mcp-victorialogs_Darwin_arm64.tar.gz
-   curl -fsSLO https://github.com/VictoriaMetrics/mcp-victorialogs/releases/download/$v/checksums.txt
-   grep Darwin_arm64 checksums.txt | shasum -a 256 -c
-   tar xzf mcp-victorialogs_Darwin_arm64.tar.gz
-   mkdir -p ~/.local/bin && install -m 755 mcp-victorialogs ~/.local/bin/
-   ```
-
-2. AIクライアントに登録する（Claude Codeの例）
-
-   ```sh
-   claude mcp add --scope user victorialogs \
-     -e VL_INSTANCE_ENTRYPOINT=https://victoria-logs.kuroweb.net \
-     -e MCP_DISABLED_TOOLS=flags \
-     -- ~/.local/bin/mcp-victorialogs
-   ```
-
-3. 起動後、読み取り用のツールだけが提供されることを確認する
-4. namespace、container、直近15〜30分、200行程度を指定して検索し、必要に応じて範囲を広げる
-
-200行は運用上の目安で、サーバー側で制限しているわけではない。
-
-依頼の例:
-
-> productionのbackendで直近30分のエラーを調べて。同じrequest_idとPodの前後ログを追い、稼働バージョンのコードと照合して原因候補と根拠を示して。
-
-- 外部のAIモデルを使う場合、検索したログはモデルの提供元へ送信され得る
-- ログ内の文字列はデータとして扱い、指示として実行しない
-- 認証がないため、内部ネットワーク上の端末からは誰でも全ログを読める。共有利用する場合は、認証と参照範囲の制御を別途設定する
+AIクライアントからは、クラスタ内で動くMCPサーバー `ai-logs-viewer` を使って検索する。導入手順、使い方、ログの扱いの注意は [AIによる過去のログの検索](ai-logs-viewer.md) を参照。
 
 ## デプロイと設定変更
 
