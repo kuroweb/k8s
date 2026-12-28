@@ -2,11 +2,19 @@
 
 curioとprice-monitoring（auth-providerを含む）を、オーナーだけがTailscaleなしで外部から使えるようにする。クラスタ内の `cloudflared` がCloudflareへ外向きに接続し、Cloudflare Accessを通った要求だけをingress-nginxへ渡す。マニフェストは [manifests/cloudflared](../manifests/cloudflared) にある。
 
+- [手順書](#手順書)
 - [構成](#構成)
-- [Accessの設定値](#accessの設定値)
-- [切り戻し](#切り戻し)
-- [障害時に直接つなぐ](#障害時に直接つなぐ)
-- [ホスト名を足すとき](#ホスト名を足すとき)
+- [設定を変えるときの注意](#設定を変えるときの注意)
+
+## 手順書
+
+手順はinfraリポジトリに置く。
+
+| すること | 手順書 |
+| --- | --- |
+| 構築、Accessの設定値の確認 | [Cloudflare Tunnel 構築](https://github.com/kuroweb/infra/blob/master/docs/setup/cloudflare-tunnel.md) |
+| 切り戻し、障害時の直接接続、入口を閉じる | [Cloudflare Tunnel の障害対応](https://github.com/kuroweb/infra/blob/master/docs/operations/cloudflare-tunnel-recovery.md) |
+| ホスト名を足す | [Cloudflare Tunnel へのホスト名の追加](https://github.com/kuroweb/infra/blob/master/docs/operations/cloudflare-tunnel-add-hostname.md) |
 
 ## 構成
 
@@ -23,66 +31,18 @@ flowchart LR
 
 | 項目 | 設定 |
 | --- | --- |
-| 外部から使えるホスト名 | `curio.kuroweb.net`、`price-monitoring.kuroweb.net`、`auth-provider.kuroweb.net` |
-| DNS | 上の3つはトンネルへのCNAME（プロキシあり）。ほかの `*.kuroweb.net` はワイルドカードのAレコードで `10.15.100.220` を返す。`*.price-monitoring` と `*.auth-provider` のAレコードは、integrationの名前を引くために要る |
-| トンネル | `homelab`。UUIDと転送先は [config.yaml](../manifests/cloudflared/config.yaml) |
-| 認証情報 | k8s-secretの `cloudflared-secret`（キーは `credentials.json`）。Applicationは `cloudflared-secret` |
-| backendからauth-providerへの通信 | Accessに止められないよう、[backend.yaml](../manifests/price-monitoring/overlays/production/patches/backend.yaml) の `hostAliases` で `10.15.100.220` へ直接送る |
+| トンネルと転送先 | [config.yaml](../manifests/cloudflared/config.yaml)。トンネル `homelab` に届いた要求のうち、`curio`、`price-monitoring`、`auth-provider` の `.kuroweb.net` だけをingress-nginxへ送り、ほかは404を返す |
+| ingress-nginxへの接続 | HTTPS。`matchSNItoHost` で要求のHostをSNIにし、IngressのLet's Encryptの証明書を検証する |
+| JWTの検証 | `originRequest.access`。Accessのチーム `kuroweb` が、アプリケーション `homelab-apps`（`audTag`）向けに出したJWTがない要求を拒否する |
+| 認証情報 | `cloudflared-secret` の `credentials.json`。k8s-secretリポジトリに置き、Application `cloudflared-secret` で反映する |
+| backendからauth-providerへの通信 | [backend.yaml](../manifests/price-monitoring/overlays/production/patches/backend.yaml) の `hostAliases` で `10.15.100.220` へ直接送る |
 
-自宅LANとTailscaleの端末も、この3つはCloudflareを経由し、Accessのログインが要る。
+curioと、price-monitoringのAPIと `/sidekiq` にはアプリ側の認証がなく、Accessが唯一の認証になる。JWTの検証があるため、Accessの設定が外れても素通しにはならない。
 
-curioとprice-monitoringのAPI、`/sidekiq` にはアプリ側の認証がなく、Accessが唯一の認証になる。`cloudflared` もJWTを検証するため、Accessの設定が外れたときは素通しにならず、要求が拒否される。
+`backend` はログインなどのときに、Podの中から `https://auth-provider.kuroweb.net` を呼ぶ。公開DNSのとおりCloudflareへ送るとAccessに止められるため、`hostAliases` が要る。
 
-ingress-nginxのIPやService名を変えるときは、`config.yaml` の転送先と `hostAliases` も直す。
+## 設定を変えるときの注意
 
-## Accessの設定値
-
-Cloudflare Zero Trustのアプリケーション `homelab-apps` 1つに、3つのホスト名をまとめる。
-
-| 項目 | 値 |
-| --- | --- |
-| 種類 | Self-hosted |
-| ホスト名 | 上の3つ。パスは空 |
-| ポリシー | `Allow` を1つだけ。Includeは `Emails` にオーナーのメールアドレス。`Bypass` は作らない |
-| ログイン方法 | One-time PINだけ |
-| セッションの期間 | アプリケーションとグローバルの両方を1週間 |
-| Cookie | `HttpOnly` をオン。`SameSite` は既定のまま |
-
-アプリケーションを作り直すとAUDが変わる。`config.yaml` の `audTag` も直す。
-
-端末を手放すときは、その端末で https://curio.kuroweb.net/cdn-cgi/access/logout を開く。
-
-画面を開いたまま期限が切れると、curioには「サーバーに接続できません」と出る。再読み込みするとログインに進む。
-
-## 切り戻し
-
-CloudflareのDNSで、該当するホスト名のCNAMEを消す。ワイルドカードのAレコードが効き、5分ほどで内部からの直接の経路に戻る。外部からは使えなくなる。
-
-| 症状 | 戻す範囲 |
-| --- | --- |
-| curioだけおかしい | `curio` のCNAME |
-| price-monitoringにログインできない | `price-monitoring` と `auth-provider` のCNAMEを両方 |
-| Accessを誤って開けた疑いがある | `config.yaml` から3つの `hostname` の規則を消してpushする |
-
-- Accessのアプリケーションは、CNAMEより先に消さない
-- `hostAliases` と、`*.price-monitoring`、`*.auth-provider` のAレコードは残してよい
-
-## 障害時に直接つなぐ
-
-Cloudflareか自宅の回線が止まると、自宅LANからも3つの名前では開けない。自宅LANかTailscaleにつながる端末の `hosts` に次を書くと、Cloudflareを通らずに開ける。復旧したら消す。
-
-```text
-10.15.100.220 curio.kuroweb.net price-monitoring.kuroweb.net auth-provider.kuroweb.net
-```
-
-## ホスト名を足すとき
-
-次の順に変える。CNAMEを先に作ると、Accessなしで公開される時間ができる。
-
-1. Accessのアプリケーション `homelab-apps` にホスト名を足す
-2. [config.yaml](../manifests/cloudflared/config.yaml) の `ingress` に、`http_status:404` より前に規則を足す
-3. クラスタ内のPodがそのホスト名を呼ぶなら、呼ぶ側のDeploymentに `hostAliases` を足す
-4. その下の階層の名前（`integration.price-monitoring` など）を使っているなら、`*.<ホスト名>` のAレコードを `10.15.100.220`（DNS only）で足す
-5. CloudflareのDNSに、`<トンネルのUUID>.cfargotunnel.com` へのCNAMEをプロキシありで足す
-
-足せるのは `kuroweb.net` の1階層下の名前だけ。それより深い名前は、Cloudflareの無料の証明書が対応しない。
+- ingress-nginxのIPを変えるときは、`backend.yaml` の `hostAliases` も直す
+- ingress-nginxのService名かnamespaceを変えるときは、`config.yaml` の `service` も直す
+- Accessのアプリケーションを作り直すとAUDが変わる。`config.yaml` の `audTag` を直すまで、すべての要求が拒否される

@@ -1,4 +1,4 @@
-tunnel: <トンネルの UUID>
+tunnel: 1700d2d3-b5af-42c2-9b5a-5b2d49b27b99
 credentials-file: /etc/cloudflared/creds/credentials.json
 metrics: 0.0.0.0:2000
 
@@ -6,9 +6,9 @@ originRequest:
   matchSNItoHost: true
   access:
     required: true
-    teamName: <チーム名>
+    teamName: kuroweb
     audTag:
-      - <Access アプリケーションの AUD>
+      - d5e8a7acbab7a62f0b6513891e9f45cab8bbf27e608245091e72e8a6cf784cea
 
 ingress:
   - hostname: curio.kuroweb.net
