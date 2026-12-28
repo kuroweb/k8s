@@ -16,7 +16,7 @@ namespace: curio-production
 images:
   - name: docker-registry.kuroweb.net/curio-backend:placeholder
     newName: docker-registry.kuroweb.net/curio-backend-production
-    newTag: 879d0ec060d7aca4168ff95b79c0246ad8637152
+    newTag: 1843ac206a1b2ca44410de27f370d3d359d38bda
   - name: docker-registry.kuroweb.net/curio-frontend:placeholder
     newName: docker-registry.kuroweb.net/curio-frontend-production
     newTag: d2a6166fd51cbc67b6e067e92db6e0c4ac845fe3
