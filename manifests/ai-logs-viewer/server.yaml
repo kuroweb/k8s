@@ -33,7 +33,6 @@ spec:
               value: http
             - name: MCP_LISTEN_ADDR
               value: 0.0.0.0:8080
-            # 既定では、Pod が作り直されると接続中のクライアントのセッションが無効になる
             - name: MCP_STATELESS
               value: "true"
             - name: MCP_DISABLED_TOOLS
