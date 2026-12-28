@@ -12,6 +12,10 @@ metadata:
 spec:
   template:
     spec:
+      hostAliases:
+        - ip: 10.15.100.220
+          hostnames:
+            - auth-provider.kuroweb.net
       containers:
         - name: backend
           command: ["./bin/rails", "server", "-b", "0.0.0.0", "-p", "3000", "-e", "production"]
