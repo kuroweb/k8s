@@ -19,7 +19,7 @@ images:
     newTag: 879d0ec060d7aca4168ff95b79c0246ad8637152
   - name: docker-registry.kuroweb.net/curio-frontend:placeholder
     newName: docker-registry.kuroweb.net/curio-frontend-production
-    newTag: cbaad0b2a32d0d0e8d2f4bbe5bc16439fc53dc42
+    newTag: a68650c5626ee67a0994cc6ccc040d0c647d650c
 
 # 適用済みの Job は中身を変えられないため、名前の placeholder を backend のタグに置き換え、リリースごとに新しい Job を作る
 replacements:
