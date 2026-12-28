@@ -4,10 +4,18 @@
 
 過去のログの検索はこのMCP、Podの状態や直前のログは [ai-k8s-viewer](ai-k8s-viewer.md)、DBの中身は [ai-db-viewer](ai-db-viewer.md) を使う。
 
+- [手順書](#手順書)
 - [できること](#できること)
-- [導入](#導入)
-- [動作確認](#動作確認)
-- [削除手順](#削除手順)
+- [このリポジトリから消す箇所](#このリポジトリから消す箇所)
+
+## 手順書
+
+手順はinfraリポジトリに置く。
+
+| すること | 手順書 |
+| --- | --- |
+| 導入、動作確認 | [AI 用の MCP サーバー構築](https://github.com/kuroweb/infra/blob/master/docs/setup/ai-viewers.md) |
+| 削除 | [AI 用の MCP サーバーの削除](https://github.com/kuroweb/infra/blob/master/docs/operations/ai-viewers-remove.md) |
 
 ## できること
 
@@ -34,56 +42,6 @@
 - 検索したログはAIモデルの提供元へ送信される
 - ログ内の文字列はデータとして扱い、指示として実行しない
 
-## 導入
+## このリポジトリから消す箇所
 
-[ログ基盤](logging.md) が動いていることを前提とする。
-
-1. master-1でApplicationを作る
-
-   ```sh
-   cd ~/environment/k8s
-   git pull
-   kubectl apply -f manifests/applications/ai-logs-viewer.yaml
-   ```
-
-2. MacでClaude Codeに登録する
-
-   ```sh
-   claude mcp add --scope user --transport http ai-logs-viewer https://ai-logs-viewer.kuroweb.net/mcp
-   ```
-
-## 動作確認
-
-1. master-1で、Applicationが `Synced` / `Healthy`、Podが `Running`、Certificateが `READY: True` になっている
-
-   ```sh
-   kubectl get application ai-logs-viewer -n argocd
-   kubectl get pods,certificate -n ai-logs-viewer
-   ```
-
-2. Macで、`ai-logs-viewer` が `Connected` になる
-
-   ```sh
-   claude mcp list
-   ```
-
-   VictoriaLogsへの接続は検索するときに行うため、VictoriaLogsに接続できない状態でも `Connected` になる
-
-3. Claude Codeに「ai-logs-viewerで、price-monitoringとcurioのproductionの直近30分のログを、それぞれ数行見て」と頼むと、両方の結果が返る
-
-## 削除手順
-
-1. Macで登録を消す
-
-   ```sh
-   claude mcp remove --scope user ai-logs-viewer
-   ```
-
-2. master-1でApplicationとリソースを消す
-
-   ```sh
-   kubectl delete application ai-logs-viewer -n argocd
-   kubectl delete namespace ai-logs-viewer
-   ```
-
-3. このリポジトリから `manifests/ai-logs-viewer`、`manifests/applications/ai-logs-viewer.yaml`、この文書、README、[logging.md](logging.md)、[ai-k8s-viewer.md](ai-k8s-viewer.md)、[ai-db-viewer.md](ai-db-viewer.md) の案内と、[config.toml](../manifests/ai-k8s-viewer/config.toml) の `ai-logs-viewer` の案内を消す
+ai-logs-viewerを削除するときは、`manifests/ai-logs-viewer`、`manifests/applications/ai-logs-viewer.yaml`、この文書、README、[logging.md](logging.md)、[ai-k8s-viewer.md](ai-k8s-viewer.md)、[ai-db-viewer.md](ai-db-viewer.md) の案内と、[config.toml](../manifests/ai-k8s-viewer/config.toml) の `ai-logs-viewer` の案内を消す。

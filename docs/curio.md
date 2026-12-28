@@ -2,11 +2,19 @@
 
 curioのproductionを、Argo CDのApplication `curio-production` で動かす。マニフェストは [manifests/curio](../manifests/curio) にある。
 
+- [手順書](#手順書)
 - [構成](#構成)
-- [初回の導入](#初回の導入)
 - [リリース](#リリース)
-- [リリースが失敗したとき](#リリースが失敗したとき)
 - [設定を変えるときの注意](#設定を変えるときの注意)
+
+## 手順書
+
+手順はinfraリポジトリに置く。
+
+| すること | 手順書 |
+| --- | --- |
+| 初回の導入 | [curio 構築](https://github.com/kuroweb/infra/blob/master/docs/setup/curio.md) |
+| リリースが失敗したときの復旧 | [curio のリリース失敗の復旧](https://github.com/kuroweb/infra/blob/master/docs/operations/curio-release-recovery.md) |
 
 ## 構成
 
@@ -35,52 +43,21 @@ graph LR
 | DBへの接続 | NetworkPolicyでapi、worker、backend-migrateのPodと、AIが本番DBを読む `ai-db-viewer` のPod（[AIによる本番DBの参照](ai-db-viewer.md)）だけに限る |
 | Service | すべてClusterIP。外からはIngressだけを通る |
 
-## 初回の導入
+k8s-secretリポジトリに、次のSecretを置く。
 
-**実行場所**: 指定のないものはmaster-1
-
-1. namespaceを作る
-
-   ```sh
-   cd ~/environment/k8s
-   git pull
-   kubectl apply -f manifests/curio/production/namespace.yaml
-   ```
-
-2. k8s-secretに次のSecretを置き、`curio-production` に反映する
-
-   | Secret | キー | 内容 |
-   | --- | --- | --- |
-   | `backend-secret` | `SECRET_KEY_BASE` | Railsの秘密鍵。`openssl rand -hex 64` で作る |
-   | `backend-secret` | `DB_PASSWORD` | DBのパスワード。`openssl rand -hex 32` で作る。接続先のURLに埋め込むので、英数字だけにする |
-   | `worker-secret` | `DYNAMIC_PROXY_LIST_URL` | プロキシの一覧のURL |
-   | `worker-secret` | `CLAUDE_CODE_OAUTH_TOKEN` | 任意。「今日」の紙面を組むClaude Codeのトークン。`claude setup-token` で発行する。有効期間は1年。なければ「今日」は新着順になる |
-
-3. curioのCDを動かし、イメージのpushとタグの更新が終わるのを待つ。確認: `manifests/curio/production/kustomization.yaml` の `newTag` が2つともSHAになっている
-4. Applicationを作る
-
-   ```sh
-   cd ~/environment/k8s
-   git pull
-   kubectl apply -f manifests/applications/curio-production.yaml
-   kubectl apply -f manifests/applications/fluent-bit.yaml
-   ```
-
-5. 確認
-
-   ```sh
-   kubectl get application curio-production -n argocd
-   kubectl get pods,jobs,certificate -n curio-production
-   ```
-
-   Applicationが `Synced` / `Healthy`、Jobが `Complete`、Certificateが `READY: True` になり、https://curio.kuroweb.net で画面の操作ができる
+| Secret | キー | 内容 |
+| --- | --- | --- |
+| `backend-secret` | `SECRET_KEY_BASE` | Railsの秘密鍵。`openssl rand -hex 64` で作る |
+| `backend-secret` | `DB_PASSWORD` | DBのパスワード。`openssl rand -hex 32` で作る。接続先のURLに埋め込むので、英数字だけにする |
+| `worker-secret` | `DYNAMIC_PROXY_LIST_URL` | プロキシの一覧のURL |
+| `worker-secret` | `CLAUDE_CODE_OAUTH_TOKEN` | 任意。「今日」の紙面を組むClaude Codeのトークン。`claude setup-token` で発行する。有効期間は1年。なければ「今日」は新着順になる |
 
 ## リリース
 
-curioのCDが `manifests/curio` で次を実行し、Argo CDが反映する。
+curioのCDが `manifests/curio` で次を実行し、Argo CDが反映する。`make update-image` は、変わったイメージ（`curio-backend`、`curio-frontend`）にだけ実行する。CDを手で起動したときは両方に実行する。
 
 ```sh
-make update-images ENV=production tag_suffix=<curioのコミットのSHA>
+make update-image ENV=production IMAGE=curio-<app> tag_suffix=<curioのコミットのSHA>
 make commit
 make push
 ```
@@ -91,19 +68,7 @@ make push
 
 マイグレーションの後も、更新が終わるまで古いapiとworkerが動く。列や表の削除は、使わなくなった次のリリース以降に行う。
 
-## リリースが失敗したとき
-
 Jobが失敗すると、api、worker、frontendは前のイメージのまま動き続ける。Argo CDはJobを作り直して5回まで再試行し、その間は新しいコミットを反映しない。
-
-1. 原因を見る
-
-   ```sh
-   kubectl get jobs -n curio-production
-   kubectl logs -n curio-production -l server=backend-migrate --tail=100
-   ```
-
-2. curioを直してリリースし直す。再試行の終わりを待たないときは、Argo CDの画面で実行中のSyncを `Terminate` する
-3. 一時的な障害で失敗しただけなら、Argo CDの画面で `Sync` し直す。同じタグのままJobが作り直される
 
 ## 設定を変えるときの注意
 
