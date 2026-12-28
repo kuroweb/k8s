@@ -11,7 +11,7 @@ namespace: price-monitoring-production
 images:
   - name: docker-registry.kuroweb.net/price-monitoring-backend:placeholder
     newName: docker-registry.kuroweb.net/price-monitoring-backend-production
-    newTag: 79e95988abf1e7f188e122c8b8bac92a2b60f8f7
+    newTag: fe07af7b7042079ee9a5456ec12c38e4a69f09b4
   - name: docker-registry.kuroweb.net/price-monitoring-backend-playwright:placeholder
     newName: docker-registry.kuroweb.net/price-monitoring-backend-playwright-production
     newTag: 4573243d5e6c64d4cd7cb85286e967ec1ae7a3e3
