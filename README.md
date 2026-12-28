@@ -18,6 +18,7 @@
 - `manifests/curio`: [curioの運用](docs/curio.md)
 - `manifests/longhorn-system`、Longhornの版、本番DBのイメージとPVC: [本番DBのバックアップ](docs/db-backup.md)
 - `manifests/ai-logs-viewer`、Fluent Bit、VictoriaLogs: [ログ収集とAIによる調査](docs/logging.md)
+- `manifests/price-monitoring`: [price-monitoringの運用](docs/price-monitoring.md)
 
 ## IP allocation (MetalLB)
 
