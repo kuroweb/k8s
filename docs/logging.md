@@ -2,14 +2,24 @@
 
 productionのアプリログをFluent Bitで収集し、VictoriaLogsに保存する。ブラウザとAI（MCP）から検索できる。既存アプリのPod定義や出力先の変更は不要。
 
+- [手順書](#手順書)
 - [構成](#構成)
 - [収集の仕様と制約](#収集の仕様と制約)
 - [容量](#容量)
 - [ログ検索](#ログ検索)
 - [MCP接続](#mcp接続)
-- [デプロイと設定変更](#デプロイと設定変更)
-- [状態確認と監視](#状態確認と監視)
-- [収集の停止と再開](#収集の停止と再開)
+- [設定変更](#設定変更)
+- [監視](#監視)
+
+## 手順書
+
+手順はinfraリポジトリに置く。
+
+| すること | 手順書 |
+| --- | --- |
+| 導入 | [アプリケーション導入](https://github.com/kuroweb/infra/blob/master/docs/setup/applications.md#8-ログ基盤を導入する) |
+| 状態とPVC使用量の確認 | [ログ基盤の確認](https://github.com/kuroweb/infra/blob/master/docs/operations/logging-check.md) |
+| 収集の停止と再開 | [ログ収集の停止と再開](https://github.com/kuroweb/infra/blob/master/docs/operations/logging-stop.md) |
 
 ## 構成
 
@@ -71,11 +81,6 @@ graph LR
 
 ## 容量
 
-| PVC使用量 | 対応 |
-| --- | --- |
-| 70% | 増加傾向を確認する |
-| 85% | 収集対象の縮小またはPVCの拡張を行う |
-
 容量による削除は日単位で行われ、直近2日分は保持されるため、14 GiBを超えることがある。Longhornの3複製分とスナップショットの容量も別途確認する。
 
 ## ログ検索
@@ -117,34 +122,15 @@ request_idで調べるときは、そのIDを本文から全文検索し、同�
 
 ## MCP接続
 
-AIクライアントからは、クラスタ内で動くMCPサーバー `ai-logs-viewer` を使って検索する。導入手順、使い方、ログの扱いの注意は [AIによる過去のログの検索](ai-logs-viewer.md) を参照。
+AIクライアントからは、クラスタ内で動くMCPサーバー `ai-logs-viewer` を使って検索する。使い方、ログの扱いの注意は [AIによる過去のログの検索](ai-logs-viewer.md) を参照。
 
-## デプロイと設定変更
-
-```sh
-kubectl apply -f manifests/namespaces/logging.yaml
-kubectl apply -f manifests/applications/victoria-logs.yaml
-kubectl apply -f manifests/applications/fluent-bit.yaml
-kubectl get applications -n argocd victoria-logs fluent-bit
-kubectl get pods,pvc -n logging -o wide
-```
+## 設定変更
 
 設定はApplicationに埋め込んだHelm valuesで管理するため、変更時はApplicationを更新する。Argo CD配下のConfigMapやStatefulSetを直接変更しても、selfHealで元に戻る。
 
-## 状態確認と監視
+Argo CDはpruneが無効のため、Applicationやファイルを削除しても配下のリソースは消えない。
 
-```sh
-kubectl -n logging get pods,pvc
-kubectl -n logging logs -l app.kubernetes.io/name=fluent-bit --since=10m --prefix
-kubectl -n logging logs statefulset/victoria-logs --since=10m
-```
-
-VictoriaLogsのイメージには `df` がない。PVC使用量はLonghorn UIか、kubeletのvolume statsで確認する。
-
-```sh
-kubectl get --raw "/api/v1/nodes/$(kubectl -n logging get pod victoria-logs-0 -o jsonpath='{.spec.nodeName}')/proxy/stats/summary" \
-  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps([v for p in d["pods"] if p["podRef"]["namespace"]=="logging" for v in p.get("volume",[]) if "pvcRef" in v], indent=2))'
-```
+## 監視
 
 | 対象 | メトリクス |
 | --- | --- |
@@ -152,17 +138,3 @@ kubectl get --raw "/api/v1/nodes/$(kubectl -n logging get pod victoria-logs-0 -o
 | VictoriaLogs | 9428番 `/metrics` |
 
 監視の対象は、収集の停止、送信エラー、PVC使用量。通知先への自動アラートは未設定。
-
-## 収集の停止と再開
-
-先にFluent Bit Applicationの自動同期を解除してから、DaemonSetを削除する。自動同期を残すと再作成される。
-
-```sh
-kubectl -n argocd patch application fluent-bit --type=merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
-kubectl -n logging delete daemonset fluent-bit
-```
-
-再開するときはApplicationのマニフェストを再適用する。
-
-- NamespaceやPVCを削除すると保存したログを失う。収集を止めるだけなら削除しない
-- Argo CDはpruneが無効のため、Applicationやファイルを削除しても配下のリソースは消えない
