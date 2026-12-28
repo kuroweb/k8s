@@ -9,3 +9,4 @@ price-monitoringのproduction（[manifests/price-monitoring](../manifests/price-
 - Applicationを管理下のリソースごと削除しても、namespaceと4つのPVCは `Delete=false` で残る。`Delete=false` を外さず、namespaceとPVCを手で消さない。DBとRedisのDeploymentとServiceには `Delete=false` がないため、消えて止まる
 - [auth-provider-db.yaml](../manifests/price-monitoring/overlays/production/patches/auth-provider-db.yaml) と [auth-provider-redis.yaml](../manifests/price-monitoring/overlays/production/patches/auth-provider-redis.yaml) の `volumeName` は、動いている本番では変えない、消さない。作成後のPVCでは変えられない項目なので、同期が失敗するおそれがある。`volumeName` の行だけを消して空の `spec:` を残すと、容量などを含むPVCの `spec` 全体がkustomizeの出力から消える
 - DBとRedisのDeploymentの `strategy: Recreate` を変えない。PVCがReadWriteOnceなので、新旧のPodが別のノードに載ると、新しいPodがボリュームを使えずに起動できない
+- DBの2つのDeploymentのreadinessProbeを外さない。外すと、MySQLの初期化が終わる前にマイグレーションのJobが動く。probeの `/healthcheck.sh` は `mysql/mysql-server` のイメージに入っているスクリプトなので、イメージを替えるときはprobeも直す。スクリプトがないとPodがReadyにならず、アプリがDBに接続できない
