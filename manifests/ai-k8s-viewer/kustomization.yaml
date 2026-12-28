@@ -10,7 +10,7 @@ resources:
   - ingress.yaml
 
 configMapGenerator:
-  - name: ai-viewer
-    namespace: ai-viewer
+  - name: ai-k8s-viewer
+    namespace: ai-k8s-viewer
     files:
       - config.toml

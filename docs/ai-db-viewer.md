@@ -2,7 +2,7 @@
 
 手元のClaude Codeから、price-monitoringとcurioの本番DBをMCPで読む。クラスタ内で [DBHub](https://github.com/bytebase/dbhub) を動かす。マニフェストは [manifests/ai-db-viewer](../manifests/ai-db-viewer) にある。
 
-Podやリリースの状態は [AI viewer](ai-viewer.md)、過去のログの検索は [VictoriaLogs](logging.md#mcp接続)、DBの中身はこのMCPを使う。
+DBの中身はこのMCP、Podやリリースの状態は [ai-k8s-viewer](ai-k8s-viewer.md)、過去のログの検索は [ai-logs-viewer](ai-logs-viewer.md) を使う。
 
 - [できること](#できること)
 - [導入](#導入)

@@ -21,7 +21,7 @@ server_instructions = """
 参照できる namespace は price-monitoring-production と curio-production。namespace は省略せずに必ず指定する。
 参照できる kind は Pod、Event、Service、PersistentVolumeClaim、Deployment、ReplicaSet、Job、CronJob、Ingress、EndpointSlice。
 Argo CD の同期状態は、argocd namespace の argoproj.io/v1alpha1 Application を fieldSelector の metadata.name=price-monitoring-production か metadata.name=curio-production で絞って resources_list で見る。詳細は resources_get で見る。
-過去のログの検索には VictoriaLogs を使う。
+過去のログの検索には ai-logs-viewer、DB の中身の確認には ai-db-viewer を使う。
 """
 
 [http]
