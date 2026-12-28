@@ -1,4 +1,3 @@
-# Longhorn 以外の Pod から、バックアップ先の NFS（pve-2）への通信を止める
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
@@ -10,7 +9,6 @@ specs:
           operator: NotIn
           values:
             - longhorn-system
-    # false にしないと、2049 番以外の外向きの通信もすべて止まる
     enableDefaultDeny:
       egress: false
     egressDeny:
@@ -22,7 +20,6 @@ specs:
                 protocol: TCP
               - port: "2049"
                 protocol: UDP
-  # longhorn-system では、バックアップを読み書きする longhorn-manager と instance-manager だけを除く
   - endpointSelector:
       matchExpressions:
         - key: io.kubernetes.pod.namespace
