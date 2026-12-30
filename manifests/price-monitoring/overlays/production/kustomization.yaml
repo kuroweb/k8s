@@ -17,7 +17,7 @@ images:
     newTag: 4573243d5e6c64d4cd7cb85286e967ec1ae7a3e3
   - name: docker-registry.kuroweb.net/price-monitoring-frontend:placeholder
     newName: docker-registry.kuroweb.net/price-monitoring-frontend-production
-    newTag: ba25f90275091864806df32e820c2c34e8026c59
+    newTag: ae158c6215f38950e111bd375be38c33b8e9ded5
 
   - name: docker-registry.kuroweb.net/auth-provider-backend:placeholder
     newName: docker-registry.kuroweb.net/auth-provider-backend-production
