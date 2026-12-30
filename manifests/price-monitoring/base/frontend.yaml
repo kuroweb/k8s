@@ -47,5 +47,3 @@ spec:
           env:
             - name: NEXT_PRIVATE_API_URL
               value: "http://backend-service:3000"
-            - name: NEXT_PUBLIC_API_URL
-              value: "https://PLACEHOLDER_HOST"
