@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ai-pr-reviewer
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # 失敗したら、残りの依頼は次の回が拾う
+      backoffLimit: 0
+      # review.sh が最初に作る GitHub のトークンは1時間で切れるため、これより延ばさない
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          # メモリの空きがいちばん多い。1台に決めると、イメージの取得も1回で済む
+          nodeSelector:
+            kubernetes.io/hostname: worker-3
+          securityContext:
+            runAsNonRoot: true
+            # イメージの既定は名前での指定で、runAsNonRoot の検査を通らないため、同じユーザーを番号で指定する
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: review
+              # gh、git、jq、Claude Code が入っている
+              image: docker/sandbox-templates:claude-code-minimal-0.10.0
+              args: ["bash", "/scripts/review.sh"]
+              env:
+                - name: REPO
+                  value: kuroweb/price-monitoring
+                - name: GH_APP_CLIENT_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: ai-pr-reviewer-secret
+                      key: GH_APP_CLIENT_ID
+                - name: GH_APP_PRIVATE_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: ai-pr-reviewer-secret
+                      key: GH_APP_PRIVATE_KEY
+                - name: CLAUDE_CODE_OAUTH_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: ai-pr-reviewer-secret
+                      key: CLAUDE_CODE_OAUTH_TOKEN
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  memory: 1Gi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: scripts
+              configMap:
+                name: ai-pr-reviewer

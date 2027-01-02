@@ -14,6 +14,7 @@
 
 - `manifests/ai-db-viewer`: [AIによる本番DBの参照](docs/ai-db-viewer.md)
 - `manifests/ai-k8s-viewer`: [AIによるproductionの参照](docs/ai-k8s-viewer.md)
+- `manifests/ai-pr-reviewer`: [AIによるPRのレビュー](docs/ai-pr-reviewer.md)
 - `manifests/cloudflared`、ingress-nginxのIPとService名: [外部からの利用](docs/cloudflared.md)
 - `manifests/curio`: [curioの運用](docs/curio.md)
 - `manifests/longhorn-system`、Longhornの版、本番DBのイメージとPVC: [本番DBのバックアップ](docs/db-backup.md)
