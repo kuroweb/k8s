@@ -10,6 +10,18 @@ SCHEMA='{"type":"object","required":["body","comments"],"additionalProperties":f
 
 cd "$(mktemp -d)"
 
+# GitHub App の秘密鍵で署名し、installation のトークンに替える
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+now=$(date +%s)
+jwt=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+jwt=$jwt.$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now - 60)) $((now + 540)) "$GH_APP_CLIENT_ID" | b64url)
+jwt=$jwt.$(printf '%s' "$jwt" | openssl dgst -sha256 -sign <(printf '%s\n' "$GH_APP_PRIVATE_KEY") | b64url)
+unset GH_APP_PRIVATE_KEY
+app_api() { GH_TOKEN=$jwt gh api -H "Authorization: Bearer $jwt" "$@"; }
+token_url=$(app_api "repos/$REPO/installation" --jq .access_tokens_url)
+GH_TOKEN=$(app_api -X POST "$token_url" --jq .token)
+export GH_TOKEN
+
 # 「PR番号 👀 を付ける先」の形で集める
 since=$(jq -nr 'now - 3 * 86400 | todate')
 gh api --paginate "repos/$REPO/issues/comments?per_page=100&since=$since" --jq '.[]
