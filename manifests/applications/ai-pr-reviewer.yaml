@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ai-pr-reviewer
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/kuroweb/k8s.git
+    targetRevision: HEAD
+    path: manifests/ai-pr-reviewer
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ai-pr-reviewer
+  syncPolicy:
+    automated:
+      # review.sh を変えるたびに ConfigMap の名前が変わるため、古いものを消す
+      prune: true
+      selfHeal: true
